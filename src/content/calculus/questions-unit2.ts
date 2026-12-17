@@ -479,7 +479,7 @@ const l6 = lessonTemplates("calc.l6", "calc-power-rule", [
       const c = r.int(2, 8);
       return writtenQ({
         prompt: `Find ${m("\\frac{dy}{dx}")} for ${m(`y = ${a}\\sqrt{x} - \\frac{${b}}{x^{2}} + ${c}x^{3}`)}. Rewrite each term as a power of ${m("x")} first and show your steps.`,
-        model: `${m(`y = ${a}x^{1/2} - ${b}x^{-2} + ${c}x^{3}`)}, so ${m(`\\frac{dy}{dx} = ${frac(a, 2)}x^{-1/2} + ${2 * b}x^{-3} + ${3 * c}x^{2} = \\frac{${a}}{2\\sqrt{x}} + \\frac{${2 * b}}{x^{3}} + ${3 * c}x^{2}`)}.`,
+        model: `${m(`y = ${a}x^{1/2} - ${b}x^{-2} + ${c}x^{3}`)}, so ${m(`\\frac{dy}{dx} = ${cxPow(a, 2, -1, 2)} + ${2 * b}x^{-3} + ${3 * c}x^{2} = ${a % 2 ? `\\frac{${a}}{2\\sqrt{x}}` : `\\frac{${a / 2}}{\\sqrt{x}}`} + \\frac{${2 * b}}{x^{3}} + ${3 * c}x^{2}`)}.`,
         rubric: "1 point: all terms rewritten correctly as powers. 1 point: all three derivatives correct.",
       });
     },
@@ -676,7 +676,7 @@ const l7 = lessonTemplates("calc.l7", "calc-product-quotient", [
     difficulty: 2,
     type: "written",
     generate: (r) => {
-      const c = r.int(1, 9);
+      const c = r.int(2, 9);
       return writtenQ({
         prompt: `Riley says the derivative of ${m(`\\frac{x^2 + ${c}}{x}`)} is ${m("\\frac{2x}{1} = 2x")}. Explain Riley's mistake and find the correct derivative in two different ways.`,
         model: `Riley divided the derivatives, but the derivative of a quotient is not the quotient of the derivatives. Quotient rule: ${m(`\\frac{x(2x) - (x^2 + ${c})(1)}{x^2} = \\frac{x^2 - ${c}}{x^2}`)}. Simplifying first: ${m(`x + ${c}x^{-1}`)} has derivative ${m(`1 - \\frac{${c}}{x^2}`)}, which is the same.`,
