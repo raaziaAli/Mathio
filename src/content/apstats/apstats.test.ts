@@ -342,3 +342,10 @@ describe("AP Statistics data are realistic", () => {
     });
   }
 });
+
+describe("AP Statistics worked solutions", () => {
+  it("every auto-graded template has a worked solution", () => {
+    const missing = apStatisticsQuestions.filter((t) => t.type !== "written" && !t.generate(new Rng(1)).solution?.length);
+    expect(missing.map((t) => t.id)).toEqual([]);
+  });
+});
