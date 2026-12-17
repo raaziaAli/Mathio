@@ -2,7 +2,7 @@ import { lessonTemplates, mcQ, numQ, writtenQ } from "@/lib/questions/builders";
 import { m } from "@/lib/questions/format";
 import type { Rng } from "@/lib/questions/rng";
 import type { QuestionTemplate } from "@/lib/questions/types";
-import { correlation, lineEq, lsrl, round, sum, table, tx, xyTable } from "./data";
+import { approx, correlation, lineEq, lsrl, round, solved, sum, table, tx, xyTable } from "./data";
 
 function roundedQ(prompt: string, value: number, places = 1, suffix = "") {
   const answer = round(value, places);
@@ -67,6 +67,14 @@ function twoWay(r: Rng, opts: { associated?: boolean } = {}): TwoWay {
 
 const lc = (s: string) => s.toLowerCase();
 
+/** Steps for a percent: name the part and the whole, divide, convert. */
+function pctSteps(part: number, whole: number, partText: string, wholeText: string): string[] {
+  return [
+    `The part is ${partText}: ${part}. The whole is ${wholeText}: ${whole}.`,
+    `${m(`\\frac{${part}}{${whole}} ${approx(part / whole, 4)}`)}, which is about ${round((part / whole) * 100, 1)}%.`,
+  ];
+}
+
 const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
   {
     skill: "Find a marginal total",
@@ -83,6 +91,10 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
       return numQ({
         prompt: `The table shows survey results for a group of ${t.who}. ${bare} How many ${t.who} in all are in the "${t.cols[j]}" column?`,
         answer: t.colTot[j],
+        solution: [
+          `A column total adds the counts down the column.`,
+          `${m(`${t.cells[0][j]} + ${t.cells[1][j]} = ${t.colTot[j]}`)} ${t.who}.`,
+        ],
       });
     },
   },
@@ -94,11 +106,17 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
       const t = twoWay(r);
       const i = r.int(0, 1);
       const j = r.int(0, 1);
-      return roundedQ(
-        `${t.tex} What percent of all ${t.who} are in the "${t.rows[i]}" row and the "${t.cols[j]}" column? Round to the nearest tenth of a percent.`,
-        (t.cells[i][j] / t.total) * 100,
-        1,
-        "%",
+      return solved(
+        roundedQ(
+          `${t.tex} What percent of all ${t.who} are in the "${t.rows[i]}" row and the "${t.cols[j]}" column? Round to the nearest tenth of a percent.`,
+          (t.cells[i][j] / t.total) * 100,
+          1,
+          "%",
+        ),
+        [
+          "A joint relative frequency compares one cell to the grand total.",
+          ...pctSteps(t.cells[i][j], t.total, `the "${t.rows[i]}" and "${t.cols[j]}" cell`, `all ${t.who}`),
+        ],
       );
     },
   },
@@ -109,11 +127,17 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
     generate: (r) => {
       const t = twoWay(r);
       const i = r.int(0, 1);
-      return roundedQ(
-        `${t.tex} What percent of all ${t.who} are in the "${t.rows[i]}" group? Round to the nearest tenth of a percent.`,
-        (t.rowTot[i] / t.total) * 100,
-        1,
-        "%",
+      return solved(
+        roundedQ(
+          `${t.tex} What percent of all ${t.who} are in the "${t.rows[i]}" group? Round to the nearest tenth of a percent.`,
+          (t.rowTot[i] / t.total) * 100,
+          1,
+          "%",
+        ),
+        [
+          "A marginal relative frequency compares a row (or column) total to the grand total.",
+          ...pctSteps(t.rowTot[i], t.total, `the "${t.rows[i]}" row total`, `all ${t.who}`),
+        ],
       );
     },
   },
@@ -125,11 +149,17 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
       const t = twoWay(r);
       const i = r.int(0, 1);
       const j = r.int(0, 1);
-      return roundedQ(
-        `${t.tex} Of the ${t.who} in the "${t.rows[i]}" group, what percent are in the "${t.cols[j]}" column? Round to the nearest tenth of a percent.`,
-        (t.cells[i][j] / t.rowTot[i]) * 100,
-        1,
-        "%",
+      return solved(
+        roundedQ(
+          `${t.tex} Of the ${t.who} in the "${t.rows[i]}" group, what percent are in the "${t.cols[j]}" column? Round to the nearest tenth of a percent.`,
+          (t.cells[i][j] / t.rowTot[i]) * 100,
+          1,
+          "%",
+        ),
+        [
+          `Only the "${t.rows[i]}" row counts here, so divide by the row total, not the grand total.`,
+          ...pctSteps(t.cells[i][j], t.rowTot[i], `the "${t.cols[j]}" cell in that row`, `the row total`),
+        ],
       );
     },
   },
@@ -141,11 +171,17 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
       const t = twoWay(r);
       const i = r.int(0, 1);
       const j = r.int(0, 1);
-      return roundedQ(
-        `${t.tex} Of the ${t.who} in the "${t.cols[j]}" column, what percent are in the "${t.rows[i]}" group? Round to the nearest tenth of a percent.`,
-        (t.cells[i][j] / t.colTot[j]) * 100,
-        1,
-        "%",
+      return solved(
+        roundedQ(
+          `${t.tex} Of the ${t.who} in the "${t.cols[j]}" column, what percent are in the "${t.rows[i]}" group? Round to the nearest tenth of a percent.`,
+          (t.cells[i][j] / t.colTot[j]) * 100,
+          1,
+          "%",
+        ),
+        [
+          `Only the "${t.cols[j]}" column counts here, so divide by the column total, not the grand total.`,
+          ...pctSteps(t.cells[i][j], t.colTot[j], `the "${t.rows[i]}" cell in that column`, `the column total`),
+        ],
       );
     },
   },
@@ -166,7 +202,14 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
           [tx("Total"), ...t.colTot, t.total],
         ],
       );
-      return numQ({ prompt: `Find the missing count in the two-way table. ${tex}`, answer: t.cells[i][j] });
+      return numQ({
+        prompt: `Find the missing count in the two-way table. ${tex}`,
+        answer: t.cells[i][j],
+        solution: [
+          `The two cells in the "${t.rows[i]}" row add to the row total, ${t.rowTot[i]}.`,
+          `${m(`${t.rowTot[i]} - ${t.cells[i][1 - j]} = ${t.cells[i][j]}`)}. Check with the column: ${m(`${t.cells[i][j]} + ${t.cells[1 - i][j]} = ${t.colTot[j]}`)}.`,
+        ],
+      });
     },
   },
   {
@@ -189,6 +232,15 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
           `Yes, because the two row totals are different (${t.rowTot[0]} and ${t.rowTot[1]}).`,
           `No, because you can only find an association with quantitative variables.`,
         ],
+        solution: [
+          "Compare conditional percents, not counts: the groups can be different sizes.",
+          `${t.rows[0]}: ${m(`\\frac{${t.cells[0][0]}}{${t.rowTot[0]}}`)} ≈ ${p[0]}% are in the "${t.cols[0]}" column. ${t.rows[1]}: ${m(
+            `\\frac{${t.cells[1][0]}}{${t.rowTot[1]}}`,
+          )} ≈ ${p[1]}%.`,
+          assoc
+            ? "The percents differ a lot, so knowing the row tells you something about the column: the variables are associated."
+            : "The percents are about the same, so knowing the row tells you little about the column: there is little or no association.",
+        ],
       });
     },
   },
@@ -208,6 +260,10 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
           prompt: `${t.tex} Which fraction gives the proportion of ${lc(t.rows[i])} who are in the "${t.cols[j]}" column?`,
           correct: m(`\\frac{${v}}{${t.rowTot[i]}}`),
           wrong: [m(`\\frac{${v}}{${t.colTot[j]}}`), m(`\\frac{${v}}{${t.total}}`), m(`\\frac{${t.rowTot[i]}}{${t.total}}`)],
+          solution: [
+            `"Of ${lc(t.rows[i])}" means the whole is everyone in the "${t.rows[i]}" row: ${t.rowTot[i]}.`,
+            `The part is the ${lc(t.rows[i])} in the "${t.cols[j]}" column: ${v}. So the proportion is ${m(`\\frac{${v}}{${t.rowTot[i]}}`)}.`,
+          ],
         });
       }
     },
@@ -231,11 +287,17 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
         ["", ...opts.map(tx), tx("Total")],
         cells.map((row, a) => [tx(grades[a]), ...row, rowTot[a]]),
       );
-      return roundedQ(
-        `Students chose a favorite. ${tex} What percent of ${grades[i]} students chose ${lc(opts[j])}? Round to the nearest tenth of a percent.`,
-        (cells[i][j] / rowTot[i]) * 100,
-        1,
-        "%",
+      return solved(
+        roundedQ(
+          `Students chose a favorite. ${tex} What percent of ${grades[i]} students chose ${lc(opts[j])}? Round to the nearest tenth of a percent.`,
+          (cells[i][j] / rowTot[i]) * 100,
+          1,
+          "%",
+        ),
+        [
+          `We only look at ${grades[i]} students, so divide by that row's total.`,
+          ...pctSteps(cells[i][j], rowTot[i], `${grades[i]} students who chose ${lc(opts[j])}`, `all ${grades[i]} students`),
+        ],
       );
     },
   },
@@ -283,6 +345,36 @@ function trendPoints(r: Rng, n: number, slope: number, noise: number) {
   return { xs, ys };
 }
 
+/** "a + b(x)" with tidy signs, for substitution steps. */
+const subst = (a: number, b: number, x: number) => `${a} ${b < 0 ? "-" : "+"} ${Math.abs(b)}(${x})`;
+
+/** Wrap a negative number in parentheses: p(-3) -> "(-3)". */
+const p = (n: number) => (n < 0 ? `(${n})` : `${n}`);
+
+/** Steps for a technology regression question, with the by-hand quantities to check against. */
+function regressionTechSteps(xs: number[], ys: number[], want: "r" | "b"): string[] {
+  const n = xs.length;
+  const mx = sum(xs) / n;
+  const my = sum(ys) / n;
+  const sx = Math.sqrt(sum(xs.map((x) => (x - mx) ** 2)) / (n - 1));
+  const sy = Math.sqrt(sum(ys.map((y) => (y - my) ** 2)) / (n - 1));
+  const rv = correlation(xs, ys);
+  const { a, b } = lsrl(xs, ys);
+  const steps = [
+    "Enter the x-values in one list and the y-values in another, then run linear regression (LinReg) on a calculator or spreadsheet.",
+    `To check: ${m(`\\bar{x} ${approx(mx, 2)}`)}, ${m(`\\bar{y} ${approx(my, 2)}`)}, ${m(`s_x ${approx(sx, 2)}`)}, ${m(`s_y ${approx(sy, 2)}`)}.`,
+  ];
+  if (want === "r") {
+    steps.push(`The calculator gives ${m(`r ${approx(rv, 2)}`)}. It is ${rv > 0 ? "positive" : "negative"} and close to ${rv > 0 ? "1" : "−1"}, matching the ${rv > 0 ? "upward" : "downward"} pattern in the table.`);
+  } else {
+    steps.push(
+      `The correlation is ${m(`r ${approx(rv, 4)}`)}, so the slope is ${m(`b = r \\frac{s_y}{s_x} ${approx(b, 2)}`)}.`,
+      `The line is ${m(lineEq(round(a, 2), round(b, 2)))}.`,
+    );
+  }
+  return steps;
+}
+
 const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
   {
     skill: "Describe an association from r",
@@ -296,6 +388,10 @@ const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
         prompt: `The correlation between two variables is ${m(`r = ${rv}`)}. Which best describes the association?`,
         correct,
         wrong: r.shuffle(all.filter((d) => d !== correct)),
+        solution: [
+          `The sign gives the direction: ${m(`r = ${rv}`)} is ${rv > 0 ? "positive" : "negative"}.`,
+          `The size of ${m(`|r| = ${Math.abs(rv)}`)} gives the strength. Values near 1 are strong, values near 0 are weak; ${Math.abs(rv)} is ${DESCRIBE(rv).split(" ")[1]}.`,
+        ],
       });
     },
   },
@@ -316,6 +412,10 @@ const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
         prompt: `A scatterplot shows ${pick.d}. Which value of ${m("r")} is most likely?`,
         correct: m(`r = ${pick.v}`),
         wrong: r.shuffle(opts.filter((o) => o !== pick)).map((o) => m(`r = ${o.v}`)),
+        solution: [
+          "Positive associations have positive r and negative associations have negative r. The closer r is to 1 or −1, the stronger the association; r near 0 means almost no linear association.",
+          `${pick.d[0].toUpperCase()}${pick.d.slice(1)} matches ${m(`r = ${pick.v}`)}.`,
+        ],
       });
     },
   },
@@ -330,6 +430,10 @@ const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
         prompt: "Which correlation shows the strongest linear association?",
         correct: m(`r = ${strongest}`),
         wrong: others.map((v) => m(`r = ${v}`)),
+        solution: [
+          "Strength depends on how close r is to 1 or −1, so compare absolute values. The sign only gives direction.",
+          `${[strongest, ...others].map((v) => m(`|${v}| = ${Math.abs(v)}`)).join(", ")}. The largest is ${Math.abs(strongest)}, so ${m(`r = ${strongest}`)} is strongest.`,
+        ],
       });
     },
   },
@@ -343,6 +447,10 @@ const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
         prompt: `A researcher wants to see whether ${p.x} helps predict ${p.y}. Which is the explanatory variable?`,
         correct: p.x[0].toUpperCase() + p.x.slice(1),
         wrong: [p.y[0].toUpperCase() + p.y.slice(1), "Both are response variables", "The correlation coefficient"],
+        solution: [
+          "The explanatory variable is the one used to explain or predict; the response variable is the outcome.",
+          `We use ${p.x} to predict ${p.y}, so ${p.x} is explanatory (it goes on the x-axis).`,
+        ],
       });
     },
   },
@@ -361,6 +469,10 @@ const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
         prompt: `${c.s} There is a strong positive correlation. Which lurking variable best explains the association?`,
         correct: c.l,
         wrong: c.w,
+        solution: [
+          "A lurking variable is a third variable that affects both variables, creating an association without one causing the other.",
+          `${c.l} increases both quantities, which explains the correlation. Neither variable causes the other.`,
+        ],
       });
     },
   },
@@ -379,6 +491,10 @@ const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
           "There is no association.",
           "Curved: y increases, then decreases.",
         ],
+        solution: [
+          `Read the table from left to right: as x goes from ${xs[0]} to ${xs[xs.length - 1]}, y goes from ${ys[0]} to ${ys[ys.length - 1]}.`,
+          `y ${pos ? "increases" : "decreases"} as x increases, so the association is ${pos ? "positive" : "negative"}.`,
+        ],
       });
     },
   },
@@ -388,10 +504,13 @@ const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
     type: "numeric",
     generate: (r) => {
       const { xs, ys } = trendPoints(r, 6, r.sign() * r.int(2, 6), 6);
-      return roundedQ(
-        `Use technology to find the correlation ${m("r")} for the data. Round to the nearest hundredth. ${xyTable("x", "y", xs, ys)}`,
-        correlation(xs, ys),
-        2,
+      return solved(
+        roundedQ(
+          `Use technology to find the correlation ${m("r")} for the data. Round to the nearest hundredth. ${xyTable("x", "y", xs, ys)}`,
+          correlation(xs, ys),
+          2,
+        ),
+        regressionTechSteps(xs, ys, "r"),
       );
     },
   },
@@ -411,6 +530,10 @@ const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
         prompt: `The correlation between two variables is ${m(`r = ${rv}`)}. One variable is converted from ${c.a} to ${c.b}. What is the new correlation?`,
         correct: m(`r = ${rv}`),
         wrong: [m(`r = ${-rv}`), m(`r = ${round(rv / 2, 3)}`), m("r = 0")],
+        solution: [
+          `Converting ${c.a} to ${c.b} changes the numbers on one axis, but not the pattern of the points: they keep the same direction and spread around a line.`,
+          `The correlation has no units, so it stays ${m(`r = ${rv}`)}.`,
+        ],
       });
     },
   },
@@ -432,7 +555,15 @@ const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
         "The correlation changes when the units of measurement change.",
         "The correlation can be greater than 1 for very strong associations.",
       ];
-      return mcQ(r, { prompt: "Which statement about the correlation coefficient is true?", correct: r.pick(truths), wrong: r.shuffle(lies) });
+      return mcQ(r, {
+        prompt: "Which statement about the correlation coefficient is true?",
+        correct: r.pick(truths),
+        wrong: r.shuffle(lies),
+        solution: [
+          "Facts about r: it is between −1 and 1, it has no units, it does not change if you switch x and y or change units, and it only measures linear association.",
+          "The false choices confuse strength with sign, treat correlation as proof of cause, or forget that r = 0 can still have a curved relationship.",
+        ],
+      });
     },
   },
   {
@@ -442,7 +573,12 @@ const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
     generate: (r) => {
       const bad = r.pick([1.2, -1.5, 2, 1.05, -1.1]);
       const ok = r.shuffle([0.99, -0.99, 0, -0.5, 0.73, -0.08]).slice(0, 3);
-      return mcQ(r, { prompt: "Which value cannot be a correlation coefficient?", correct: m(bad), wrong: ok.map((v) => m(v)) });
+      return mcQ(r, {
+        prompt: "Which value cannot be a correlation coefficient?",
+        correct: m(bad),
+        wrong: ok.map((v) => m(v)),
+        solution: [`The correlation is always between −1 and 1.`, `${m(bad)} is outside that range, so it cannot be a correlation.`],
+      });
     },
   },
   {
@@ -500,6 +636,10 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
         prompt: `The regression line ${m(lineEq(md.a, md.b))} predicts ${md.y} from ${md.x}. Predict ${md.y} when ${m(`x = ${x}`)}.`,
         answer: round(md.a + md.b * x, 2),
         tolerance: 0.011,
+        solution: [
+          `Substitute ${m(`x = ${x}`)} into the line: ${m(`\\hat{y} = ${subst(md.a, md.b, x)}`)}.`,
+          `Multiply first: ${m(`${md.b} \\times ${x} = ${round(md.b * x, 2)}`)}, so ${m(`\\hat{y} = ${round(md.a + md.b * x, 2)}`)}. This is a predicted value, not a guarantee.`,
+        ],
       });
     },
   },
@@ -518,6 +658,10 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
           `For each additional ${md.sx}, the ${md.y.replace(/ \(.*\)/, "")} always ${dir} by exactly ${abs} ${md.sy}.`,
           `When the ${md.x.replace(/ \(.*\)/, "")} is 0, the predicted ${md.y.replace(/ \(.*\)/, "")} is ${abs} ${md.sy}.`,
           `For each additional ${md.sx}, the predicted ${md.y.replace(/ \(.*\)/, "")} ${dir} by ${md.a} ${md.sy}.`,
+        ],
+        solution: [
+          `The slope is the number multiplied by ${m("x")}: ${m(`b = ${md.b}`)}. The intercept, ${md.a}, is a different part of the line.`,
+          `Slope means: for each 1-unit increase in x, the predicted y changes by ${md.b}. Say "predicted", because real data points scatter around the line.`,
         ],
       });
     },
@@ -538,6 +682,10 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
           `For each additional ${md.sx}, the predicted ${yName} changes by ${md.a} ${md.sy}.`,
           `The ${yName} is never more than ${md.a} ${md.sy}.`,
         ],
+        solution: [
+          `The ${m("y")}-intercept is the value of ${m("\\hat{y}")} when ${m("x = 0")}: substitute 0 and the slope term disappears, leaving ${md.a}.`,
+          `So when the ${xName} is 0, the predicted ${yName} is ${md.a} ${md.sy}.`,
+        ],
       });
     },
   },
@@ -549,10 +697,16 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
       const rv = r.sign() * r.int(30, 95) / 100;
       const sx = r.int(2, 12);
       const sy = r.int(2, 30);
-      return roundedQ(
-        `For a set of data, ${m(`r = ${rv}`)}, ${m(`s_x = ${sx}`)} and ${m(`s_y = ${sy}`)}. Find the slope of the least-squares regression line. Round to the nearest hundredth.`,
-        (rv * sy) / sx,
-        2,
+      return solved(
+        roundedQ(
+          `For a set of data, ${m(`r = ${rv}`)}, ${m(`s_x = ${sx}`)} and ${m(`s_y = ${sy}`)}. Find the slope of the least-squares regression line. Round to the nearest hundredth.`,
+          (rv * sy) / sx,
+          2,
+        ),
+        [
+          `Use ${m(`b = r \\frac{s_y}{s_x}`)}.`,
+          `${m(`b = ${rv} \\cdot \\frac{${sy}}{${sx}} ${approx((rv * sy) / sx, 2)}`)}. The slope has the same sign as ${m("r")}.`,
+        ],
       );
     },
   },
@@ -568,6 +722,10 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
         prompt: `A least-squares regression line has slope ${m(b)}. The data have ${m(`\\bar{x} = ${mx}`)} and ${m(`\\bar{y} = ${my}`)}. Find the ${m("y")}-intercept of the line.`,
         answer: round(my - b * mx, 2),
         tolerance: 0.011,
+        solution: [
+          `The least-squares line always passes through ${m("(\\bar{x}, \\bar{y})")}, so ${m("a = \\bar{y} - b\\bar{x}")}.`,
+          `${m(`a = ${my} - (${b})(${mx}) = ${my} ${b < 0 ? "+" : "-"} ${round(Math.abs(b * mx), 2)} = ${round(my - b * mx, 2)}`)}.`,
+        ],
       });
     },
   },
@@ -577,10 +735,13 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
     type: "numeric",
     generate: (r) => {
       const { xs, ys } = trendPoints(r, 6, r.sign() * r.int(2, 6), 5);
-      return roundedQ(
-        `Use technology to find the slope of the least-squares regression line for the data. Round to the nearest hundredth. ${xyTable("x", "y", xs, ys)}`,
-        lsrl(xs, ys).b,
-        2,
+      return solved(
+        roundedQ(
+          `Use technology to find the slope of the least-squares regression line for the data. Round to the nearest hundredth. ${xyTable("x", "y", xs, ys)}`,
+          lsrl(xs, ys).b,
+          2,
+        ),
+        regressionTechSteps(xs, ys, "b"),
       );
     },
   },
@@ -597,6 +758,10 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
         prompt: `A regression line was fit to data with ${m("x")}-values from ${lo} to ${hi}. Which prediction is least reliable?`,
         correct: `The prediction at ${m(`x = ${far}`)}`,
         wrong: inside.map((v) => `The prediction at ${m(`x = ${v}`)}`),
+        solution: [
+          `Predictions inside the data's x-range (${lo} to ${hi}) are interpolation and are usually reasonable.`,
+          `${m(`x = ${far}`)} is far outside that range. Predicting there is extrapolation: the linear pattern may not continue, so it is least reliable.`,
+        ],
       });
     },
   },
@@ -612,6 +777,11 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
       return numQ({
         prompt: `For the regression line ${m(lineEq(a, b))}, what value of ${m("x")} gives a predicted value of ${m(`\\hat{y} = ${y}`)}?`,
         answer: x,
+        solution: [
+          `Set the line equal to ${y}: ${m(`${a} ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}x = ${y}`)}.`,
+          `${a > 0 ? "Subtract" : "Add"} ${Math.abs(a)} from both sides: ${m(`${b === 1 ? "" : b === -1 ? "-" : b}x = ${y - a}`)}.`,
+          `Divide by ${m(b)}: ${m(`x = ${x}`)}.`,
+        ],
       });
     },
   },
@@ -626,6 +796,10 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
         prompt: `The regression line ${m(lineEq(md.a, md.b))} predicts ${md.y} from ${md.x}. By how much does the predicted ${md.y.replace(/ \(.*\)/, "")} change when ${md.x.replace(/ \(.*\)/, "")} increases by ${k}? (Use a negative number for a decrease.)`,
         answer: round(md.b * k, 2),
         tolerance: 0.011,
+        solution: [
+          `The slope, ${m(md.b)}, is the predicted change for each 1-unit increase in x.`,
+          `For an increase of ${k}: ${m(`${md.b} \\times ${k} = ${round(md.b * k, 2)}`)}.`,
+        ],
       });
     },
   },
@@ -640,6 +814,10 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
         prompt: `A data set has ${m(`\\bar{x} = ${mx}`)} and ${m(`\\bar{y} = ${my}`)}. Which point must lie on the least-squares regression line?`,
         correct: m(`(${mx}, ${my})`),
         wrong: [m(`(${my}, ${mx})`), m(`(0, ${my})`), m(`(${mx}, 0)`)],
+        solution: [
+          `Every least-squares line passes through the point of means ${m("(\\bar{x}, \\bar{y})")}, because ${m("a = \\bar{y} - b\\bar{x}")}.`,
+          `So ${m(`(${mx}, ${my})`)} must be on the line. Order matters: x comes first.`,
+        ],
       });
     },
   },
@@ -705,6 +883,10 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
         prompt: `The regression line is ${m(lineEq(a, b))}. One data point is ${m(`(${x}, ${y})`)}. Find the residual for this point.`,
         answer: round(y - pred, 2),
         tolerance: 0.011,
+        solution: [
+          `Predicted value at ${m(`x = ${x}`)}: ${m(`\\hat{y} = ${subst(a, b, x)} = ${pred}`)}.`,
+          `Residual = actual − predicted: ${m(`${y} - ${p(pred)} = ${round(y - pred, 2)}`)}. The point is ${y > pred ? "above" : "below"} the line.`,
+        ],
       });
     },
   },
@@ -720,6 +902,10 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
       return numQ({
         prompt: `The regression line is ${m(lineEq(a, b))}. A data point with ${m(`x = ${x}`)} has a residual of ${m(res)}. What is the actual ${m("y")}-value of the point?`,
         answer: a + b * x + res,
+        solution: [
+          `Predicted value: ${m(`\\hat{y} = ${subst(a, b, x)} = ${a + b * x}`)}.`,
+          `Residual = actual − predicted, so actual = predicted + residual: ${m(`${a + b * x} ${res < 0 ? "-" : "+"} ${Math.abs(res)} = ${a + b * x + res}`)}.`,
+        ],
       });
     },
   },
@@ -742,6 +928,10 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
           `The actual ${ctx.y} is ${Math.abs(res)} ${ctx.u} ${pos ? "below" : "above"} the predicted value.`,
           `The predicted ${ctx.y} is ${Math.abs(res)} ${ctx.u}.`,
           `The line is a poor fit for all of the data.`,
+        ],
+        solution: [
+          "Residual = actual − predicted.",
+          `A ${pos ? "positive" : "negative"} residual means actual ${pos ? ">" : "<"} predicted: the actual ${ctx.y} is ${Math.abs(res)} ${ctx.u} ${pos ? "above" : "below"} what the line predicted.`,
         ],
       });
     },
@@ -768,6 +958,12 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
           "No, because some residuals are negative.",
           "Yes, because the residuals are all small numbers.",
         ],
+        solution: [
+          "A linear model is appropriate when the residuals scatter randomly around 0 with no pattern. Negative residuals are normal: points below the line.",
+          curved
+            ? `Here the residuals start positive (${res[0]}), become negative in the middle (${res[3]}, ${res[4]}), and end positive (${res[7]}): a U shape. The data curve, so a line is not the right model.`
+            : `Here the signs jump back and forth with no trend or curve, so a linear model is appropriate.`,
+        ],
       });
     },
   },
@@ -777,11 +973,17 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
     type: "numeric",
     generate: (r) => {
       const rv = r.sign() * r.int(30, 98) / 100;
-      return roundedQ(
-        `The correlation between two variables is ${m(`r = ${rv}`)}. What percent of the variation in ${m("y")} is accounted for by the linear model? Round to the nearest tenth of a percent.`,
-        rv * rv * 100,
-        1,
-        "%",
+      return solved(
+        roundedQ(
+          `The correlation between two variables is ${m(`r = ${rv}`)}. What percent of the variation in ${m("y")} is accounted for by the linear model? Round to the nearest tenth of a percent.`,
+          rv * rv * 100,
+          1,
+          "%",
+        ),
+        [
+          `The fraction of variation accounted for is ${m("r^2")}.`,
+          `${m(`r^2 = (${rv})^2 = ${round(rv * rv, 4)}`)}, which is about ${round(rv * rv * 100, 1)}%. ${rv < 0 ? "Squaring makes it positive." : ""}`.trim(),
+        ],
       );
     },
   },
@@ -804,6 +1006,10 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
           `The model's predictions are correct about ${r2}% of the time.`,
           `About ${r2}% of the data points lie on the regression line.`,
         ],
+        solution: [
+          `${m("r^2")} is the fraction of the variation in the response variable (${c.y}) that the linear model with the explanatory variable (${c.x}) accounts for.`,
+          `${m(`r^2 = ${r2 / 100}`)} means about ${r2}%. It does not describe how often predictions are exactly right.`,
+        ],
       });
     },
   },
@@ -815,10 +1021,16 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
       const rv = r.sign() * r.int(30, 98) / 100;
       const r2 = round(rv * rv, 4);
       const b = (rv > 0 ? 1 : -1) * r.int(5, 40) / 10;
-      return roundedQ(
-        `A least-squares regression line has slope ${m(b)} and ${m(`r^2 = ${r2}`)}. What is the correlation ${m("r")}? Round to the nearest hundredth.`,
-        (rv > 0 ? 1 : -1) * Math.sqrt(r2),
-        2,
+      return solved(
+        roundedQ(
+          `A least-squares regression line has slope ${m(b)} and ${m(`r^2 = ${r2}`)}. What is the correlation ${m("r")}? Round to the nearest hundredth.`,
+          (rv > 0 ? 1 : -1) * Math.sqrt(r2),
+          2,
+        ),
+        [
+          `${m(`\\sqrt{${r2}} ${approx(Math.sqrt(r2), 2)}`)}, so ${m("r")} is ${round(Math.sqrt(r2), 2)} or ${-round(Math.sqrt(r2), 2)}.`,
+          `${m("r")} has the same sign as the slope. The slope is ${rv > 0 ? "positive" : "negative"}, so ${m(`r ${approx(rv > 0 ? Math.sqrt(r2) : -Math.sqrt(r2), 2)}`)}.`,
+        ],
       );
     },
   },
@@ -837,6 +1049,11 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
         prompt: `The regression line is ${m(lineEq(a, b))}. Which data point has the residual with the largest absolute value?`,
         correct: m(`(${xs[worst]}, ${ys[worst]})`),
         wrong: xs.filter((_, i) => i !== worst).map((x) => m(`(${x}, ${ys[xs.indexOf(x)]})`)),
+        solution: [
+          "For each point, residual = actual − predicted.",
+          xs.map((x, i) => `${m(`(${x}, ${ys[i]})`)}: ${m(`${ys[i]} - ${a + b * x} = ${offs[i]}`)}`).join("; ") + ".",
+          `The largest in absolute value is ${m(offs[worst])}, at ${m(`(${xs[worst]}, ${ys[worst]})`)}.`,
+        ],
       });
     },
   },
@@ -858,6 +1075,10 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
           `Underestimate, by ${a + b * x} cm`,
           `Overestimate, by ${y} cm`,
         ],
+        solution: [
+          `Predicted height: ${m(`\\hat{y} = ${subst(a, b, x)} = ${a + b * x}`)} cm.`,
+          `Residual: ${m(`${y} - ${a + b * x} = ${off}`)}. ${off > 0 ? "The actual height is more than predicted, so the line underestimated" : "The actual height is less than predicted, so the line overestimated"} by ${Math.abs(off)} cm.`,
+        ],
       });
     },
   },
@@ -869,9 +1090,18 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
       const { xs, ys } = trendPoints(r, 6, r.int(2, 6), 5);
       const { a, b } = lsrl(xs, ys);
       const i = r.int(0, 5);
-      return roundedQ(
-        `Use technology to find the least-squares regression line for the data, then find the residual for the point ${m(`(${xs[i]}, ${ys[i]})`)}. Round to the nearest tenth. ${xyTable("x", "y", xs, ys)}`,
-        ys[i] - (a + b * xs[i]),
+      const pred = a + b * xs[i];
+      return solved(
+        roundedQ(
+          `Use technology to find the least-squares regression line for the data, then find the residual for the point ${m(`(${xs[i]}, ${ys[i]})`)}. Round to the nearest tenth. ${xyTable("x", "y", xs, ys)}`,
+          ys[i] - pred,
+        ),
+        [
+          ...regressionTechSteps(xs, ys, "b").slice(0, 1),
+          `The line is ${m(lineEq(round(a, 3), round(b, 3)))}.`,
+          `Predicted value at ${m(`x = ${xs[i]}`)}: ${m(`\\hat{y} ${approx(pred, 2)}`)}.`,
+          `Residual: ${m(`${ys[i]} - ${round(pred, 2)} ${approx(ys[i] - pred, 1)}`)}.`,
+        ],
       );
     },
   },

@@ -111,3 +111,86 @@ export function lineEq(a: number, b: number, x = "x", y = "\\hat{y}"): string {
   const abs = Math.abs(b) === 1 ? "" : Math.abs(b);
   return `${y} = ${a} ${b < 0 ? "-" : "+"} ${abs}${x}`;
 }
+
+/** Attach worked steps to a generated question. */
+export function solved<T extends object>(q: T, solution: string[]): T & { solution: string[] } {
+  return { ...q, solution };
+}
+
+// ───────────── Worked-step helpers ─────────────
+
+const ordinal = (n: number) => {
+  const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${s}`;
+};
+
+/** "(a - b)" with tidy signs for deviations. */
+const dev = (x: number, mu: number) => `(${x} - ${mu < 0 ? `(${mu})` : mu})`;
+
+/** Steps for the mean: add, then divide. */
+export function meanSteps(xs: number[], places = 1): string[] {
+  const total = sum(xs);
+  const mu = total / xs.length;
+  return [
+    `Add the values: \\(${xs.join(" + ")} = ${total}\\).`,
+    `Divide by the number of values, ${xs.length}: \\(\\frac{${total}}{${xs.length}} ${Number.isInteger(mu * 10 ** places) ? "=" : "\\approx"} ${round(mu, places)}\\).`,
+  ];
+}
+
+/** Steps for the median: order, then find the middle. */
+export function medianSteps(xs: number[], label = "median"): string[] {
+  const s = sorted(xs);
+  const n = s.length;
+  const steps = [`Put the ${n} values in order: ${list(s)}.`];
+  if (n % 2) {
+    steps.push(`With ${n} values, the ${label} is the ${ordinal((n + 1) / 2)} value: ${s[(n - 1) / 2]}.`);
+  } else {
+    const a = s[n / 2 - 1];
+    const b = s[n / 2];
+    steps.push(
+      `With ${n} values, the ${label} is the average of the ${ordinal(n / 2)} and ${ordinal(n / 2 + 1)} values: \\(\\frac{${a} + ${b}}{2} = ${(a + b) / 2}\\).`,
+    );
+  }
+  return steps;
+}
+
+/** Steps for Q1 and Q3 by the "median of each half" method. */
+export function quartileSteps(xs: number[]): string[] {
+  const s = sorted(xs);
+  const n = s.length;
+  const lower = s.slice(0, Math.floor(n / 2));
+  const upper = s.slice(Math.ceil(n / 2));
+  const { q1, q3 } = quartiles(s);
+  return [
+    `Put the ${n} values in order: ${list(s)}.`,
+    n % 2
+      ? `The median is ${median(s)}. Leave it out and split the rest into a lower half and an upper half.`
+      : `The median is between ${s[n / 2 - 1]} and ${s[n / 2]}, so the lower half is the first ${n / 2} values and the upper half is the last ${n / 2}.`,
+    `Lower half: ${list(lower)}. Its median is \\(Q_1 = ${q1}\\).`,
+    `Upper half: ${list(upper)}. Its median is \\(Q_3 = ${q3}\\).`,
+  ];
+}
+
+/** Steps for the sample variance and standard deviation. */
+export function sdSteps(xs: number[], finish: "sd" | "variance" = "sd", places = 1): string[] {
+  const mu = mean(xs);
+  const sq = xs.map((x) => (x - mu) ** 2);
+  const ss = sum(sq);
+  const v = ss / (xs.length - 1);
+  const steps = [
+    `Find the mean: \\(\\bar{x} = \\frac{${sum(xs)}}{${xs.length}} = ${round(mu, 4)}\\).`,
+    `Square each deviation from the mean: ${xs.map((x, i) => `\\(${dev(x, round(mu, 4))}^2 = ${round(sq[i], 4)}\\)`).join(", ")}.`,
+    `Add the squares: \\(${sq.map((q) => round(q, 4)).join(" + ")} = ${round(ss, 4)}\\).`,
+    `Divide by \\(n - 1 = ${xs.length - 1}\\) to get the variance: \\(\\frac{${round(ss, 4)}}{${xs.length - 1}} ${
+      Number.isInteger(v * 100) ? "=" : "\\approx"
+    } ${round(v, 2)}\\).`,
+  ];
+  if (finish === "sd") steps.push(`Take the square root: \\(s = \\sqrt{${round(v, 4)}} \\approx ${round(Math.sqrt(v), places)}\\).`);
+  return steps;
+}
+
+/** "= v" when rounding loses nothing, otherwise "\approx v" (LaTeX). */
+export function approx(value: number, places: number): string {
+  const v = round(value, places);
+  return `${Math.abs(v - value) < 1e-9 ? "=" : "\\approx"} ${v}`;
+}

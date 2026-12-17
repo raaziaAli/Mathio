@@ -2,7 +2,28 @@ import { lessonTemplates, mcQ, numQ, writtenQ } from "@/lib/questions/builders";
 import { m } from "@/lib/questions/format";
 import type { Rng } from "@/lib/questions/rng";
 import type { QuestionTemplate } from "@/lib/questions/types";
-import { distinct, fiveNumber, list, mean, median, quartiles, round, sample, sd, sorted, sum, table, tx, variance } from "./data";
+import {
+  approx,
+  distinct,
+  fiveNumber,
+  list,
+  mean,
+  meanSteps,
+  median,
+  medianSteps,
+  quartiles,
+  quartileSteps,
+  round,
+  sample,
+  sd,
+  sdSteps,
+  solved,
+  sorted,
+  sum,
+  table,
+  tx,
+  variance,
+} from "./data";
 
 /** Numeric answer rounded to `places`, accepting one unit of rounding difference in the last place. */
 function roundedQ(prompt: string, value: number, places = 1, suffix = "") {
@@ -77,10 +98,15 @@ const l1 = lessonTemplates("st.l1", "stats-data-types", [
     type: "mc",
     generate: (r) => {
       const cats = r.shuffle(CAT_VARS).slice(0, 3);
+      const correct = r.pick(QUANT_VARS);
       return mcQ(r, {
         prompt: "Which of these variables is quantitative?",
-        correct: r.pick(QUANT_VARS),
+        correct,
         wrong: cats,
+        solution: [
+          "A quantitative variable is a number that is measured or counted, where arithmetic like averaging makes sense.",
+          `"${correct}" is measured or counted, so it is quantitative. The others (${cats.join("; ")}) put individuals into groups or use numbers only as labels.`,
+        ],
       });
     },
   },
@@ -90,7 +116,16 @@ const l1 = lessonTemplates("st.l1", "stats-data-types", [
     type: "mc",
     generate: (r) => {
       const qs = r.shuffle(QUANT_VARS).slice(0, 3);
-      return mcQ(r, { prompt: "Which of these variables is categorical?", correct: r.pick(CAT_VARS), wrong: qs });
+      const correct = r.pick(CAT_VARS);
+      return mcQ(r, {
+        prompt: "Which of these variables is categorical?",
+        correct,
+        wrong: qs,
+        solution: [
+          "A categorical variable places each individual into a group. Numbers used only as labels also count as categorical.",
+          `"${correct}" sorts individuals into groups (averaging it makes no sense), so it is categorical. The others are measured or counted.`,
+        ],
+      });
     },
   },
   {
@@ -102,6 +137,10 @@ const l1 = lessonTemplates("st.l1", "stats-data-types", [
         prompt: "Which of these is a statistical question?",
         correct: r.pick(STAT_Q),
         wrong: r.shuffle(NONSTAT_Q).slice(0, 3),
+        solution: [
+          "A statistical question expects answers that vary, so it needs data from many individuals.",
+          "The correct choice asks about a whole group (students, players, phones, bikes), where the answer changes from one individual to the next. Each of the other questions has a single answer.",
+        ],
       }),
   },
   {
@@ -113,6 +152,10 @@ const l1 = lessonTemplates("st.l1", "stats-data-types", [
         prompt: "Which of these is NOT a statistical question?",
         correct: r.pick(NONSTAT_Q),
         wrong: r.shuffle(STAT_Q).slice(0, 3),
+        solution: [
+          "A statistical question expects variability: it needs data from many individuals.",
+          "The correct choice has one fixed answer about one person or thing, so it is not statistical. The other questions ask about a group whose answers vary.",
+        ],
       }),
   },
   {
@@ -121,7 +164,15 @@ const l1 = lessonTemplates("st.l1", "stats-data-types", [
     type: "mc",
     generate: (r) => {
       const s = r.pick(SCENARIOS);
-      return mcQ(r, { prompt: `${s.text} Who or what are the individuals in this data set?`, correct: s.who, wrong: s.wrong });
+      return mcQ(r, {
+        prompt: `${s.text} Who or what are the individuals in this data set?`,
+        correct: s.who,
+        wrong: s.wrong,
+        solution: [
+          "The individuals are the people, animals or things that the data describe: each one gets its own row.",
+          `Here each record describes one of ${s.who}, so the individuals are ${s.who}. The other choices are variables recorded about them, or the person collecting the data.`,
+        ],
+      });
     },
   },
   {
@@ -135,6 +186,11 @@ const l1 = lessonTemplates("st.l1", "stats-data-types", [
       return numQ({
         prompt: `A survey records these variables for each student: ${vars.join("; ")}. How many of the variables are quantitative?`,
         answer: nq,
+        solution: [
+          "Ask of each variable: is it a measured or counted number where averaging makes sense?",
+          ...vars.map((v) => `${v}: ${QUANT_VARS.includes(v) ? "quantitative" : "categorical"}`),
+          `So ${nq} of the variables ${nq === 1 ? "is" : "are"} quantitative.`,
+        ],
       });
     },
   },
@@ -149,6 +205,11 @@ const l1 = lessonTemplates("st.l1", "stats-data-types", [
       return numQ({
         prompt: `A data set records these variables for each person: ${vars.join("; ")}. How many of the variables are categorical?`,
         answer: nc,
+        solution: [
+          "Ask of each variable: does it place the person into a group (or use numbers only as labels)?",
+          ...vars.map((v) => `${v}: ${QUANT_VARS.includes(v) ? "quantitative" : "categorical"}`),
+          `So ${nc} of the variables ${nc === 1 ? "is" : "are"} categorical.`,
+        ],
       });
     },
   },
@@ -174,6 +235,10 @@ const l1 = lessonTemplates("st.l1", "stats-data-types", [
         prompt: "Which survey question would produce quantitative data?",
         correct: r.pick(quant),
         wrong: r.shuffle(cat).slice(0, 3),
+        solution: [
+          "Quantitative data are numbers that are measured or counted.",
+          "The correct question is answered with a number (minutes, miles, a count or a score). The others are answered with a category or a yes/no.",
+        ],
       });
     },
   },
@@ -198,6 +263,10 @@ const l1 = lessonTemplates("st.l1", "stats-data-types", [
         prompt: "Which survey question would produce categorical data?",
         correct: r.pick(cat),
         wrong: r.shuffle(quant).slice(0, 3),
+        solution: [
+          "Categorical data place each person into a group.",
+          "The correct question is answered with a category or a yes/no. The others are answered with a measured or counted number.",
+        ],
       });
     },
   },
@@ -214,6 +283,10 @@ const l1 = lessonTemplates("st.l1", "stats-data-types", [
           "Quantitative, because the values are numbers",
           "Quantitative, because you can find the average",
           "Categorical, because the numbers are small",
+        ],
+        solution: [
+          `Test it: would the average ${v} mean anything? No.`,
+          `The digits in a ${v} are labels that identify a student, not amounts, so the variable is categorical.`,
         ],
       });
     },
@@ -306,6 +379,10 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
         )} What percent of the students chose ${d.cats[i].toLowerCase()}?`,
         answer: round((d.counts[i] / d.total) * 100, 1),
         display: `${round((d.counts[i] / d.total) * 100, 1)}%`,
+        solution: [
+          `Relative frequency = count ÷ total. ${d.cats[i]} has ${d.counts[i]} out of ${d.total} students.`,
+          `${m(`\\frac{${d.counts[i]}}{${d.total}} = ${round(d.counts[i] / d.total, 4)}`)}, which is ${round((d.counts[i] / d.total) * 100, 1)}%.`,
+        ],
       });
     },
   },
@@ -325,6 +402,10 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
       return numQ({
         prompt: `In a survey of ${n} students about ${c.q}, ${p}% chose ${cat}. How many students chose ${cat}?`,
         answer: (n * p) / 100,
+        solution: [
+          `Write the percent as a decimal: ${p}% = ${p / 100}.`,
+          `Multiply by the total: ${m(`${p / 100} \\times ${n} = ${(n * p) / 100}`)} students.`,
+        ],
       });
     },
   },
@@ -339,6 +420,10 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
       return numQ({
         prompt: `The table shows ${h.ctx.what}. ${h.tex} How many values are at least ${cut} ${h.ctx.unit}?`,
         answer: sum(h.counts.slice(k)),
+        solution: [
+          `"At least ${cut}" means every bin from ${m(h.labels[k])} upward.`,
+          `Add those frequencies: ${m(`${h.counts.slice(k).join(" + ")} = ${sum(h.counts.slice(k))}`)}.`,
+        ],
       });
     },
   },
@@ -351,11 +436,20 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
       const k = r.int(2, 5);
       const cut = h.ctx.start + k * h.ctx.width;
       const pct = (sum(h.counts.slice(0, k)) / sum(h.counts)) * 100;
-      return roundedQ(
-        `The table shows ${h.ctx.what}. ${h.tex} What percent of the values are less than ${cut} ${h.ctx.unit}? Round to the nearest tenth of a percent.`,
-        pct,
-        1,
-        "%",
+      const below = sum(h.counts.slice(0, k));
+      const total = sum(h.counts);
+      return solved(
+        roundedQ(
+          `The table shows ${h.ctx.what}. ${h.tex} What percent of the values are less than ${cut} ${h.ctx.unit}? Round to the nearest tenth of a percent.`,
+          pct,
+          1,
+          "%",
+        ),
+        [
+          `Values less than ${cut} are in the bins below ${cut}: ${m(`${h.counts.slice(0, k).join(" + ")} = ${below}`)}.`,
+          `Total number of values: ${m(`${h.counts.join(" + ")} = ${total}`)}.`,
+          `${m(`\\frac{${below}}{${total}} ${approx(below / total, 4)}`)}, which is about ${round(pct, 1)}%.`,
+        ],
       );
     },
   },
@@ -370,6 +464,15 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
         prompt: `The frequency table shows ${h.ctx.what}. ${h.tex} Which best describes the shape of the distribution?`,
         correct: `${shape[0].toUpperCase()}${shape.slice(1)}`,
         wrong: (Object.keys(SHAPES) as Shape[]).filter((s) => s !== shape).map((s) => `${s[0].toUpperCase()}${s.slice(1)}`),
+        solution: [
+          "Picture the bars: find where the frequencies pile up and which way any long tail stretches. The skew is named for the tail, not the peak.",
+          {
+            "skewed right": "The frequencies peak in the low bins and trail off toward larger values, so the long tail is on the right: skewed right.",
+            "skewed left": "The frequencies peak in the high bins and trail off toward smaller values, so the long tail is on the left: skewed left.",
+            symmetric: "The frequencies rise to a peak in the middle and fall off the same way on both sides: symmetric.",
+            uniform: "Every bin has about the same frequency, with no peak: uniform.",
+          }[shape],
+        ],
       });
     },
   },
@@ -390,6 +493,10 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
           [[tx("Number of games"), ...counts]],
         )} In how many games did the team score more than ${vals[k]} ${vals[k] === 1 ? "goal" : "goals"}?`,
         answer: above,
+        solution: [
+          `"More than ${vals[k]}" means ${vals.slice(k + 1).join(", ")} goals. It does not include ${vals[k]}.`,
+          `Add those counts: ${m(`${counts.slice(k + 1).join(" + ")} = ${above}`)} games.`,
+        ],
       });
     },
   },
@@ -404,6 +511,10 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
           prompt: `Which display is appropriate for the variable "${v}"?`,
           correct: "Bar chart",
           wrong: ["Histogram", "Dot plot", "Box plot"],
+          solution: [
+            `"${v}" is categorical: it sorts individuals into groups.`,
+            "Histograms, dot plots and box plots need a number line, so they only work for quantitative data. A bar chart shows the count in each category.",
+          ],
         });
       }
       const v = r.pick(QUANT_VARS);
@@ -411,6 +522,10 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
         prompt: `Which display is NOT appropriate for the variable "${v}"?`,
         correct: "Pie chart",
         wrong: ["Histogram", "Dot plot", "Box plot"],
+        solution: [
+          `"${v}" is quantitative: it is a measured or counted number.`,
+          "Histograms, dot plots and box plots all use a number line, so they fit. A pie chart shows parts of a whole for categories, so it does not.",
+        ],
       });
     },
   },
@@ -427,6 +542,10 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
         prompt: `The data show the number of push-ups each student did in one minute: ${list(data)}. Which value is a possible outlier?`,
         correct: `${out}`,
         wrong: [`${s[0]}`, `${s[s.length - 1]}`, `${median(base)}`, `${s[4]}`],
+        solution: [
+          `Put the data in order: ${list(sorted(data))}.`,
+          `Most values are between ${s[0]} and ${s[s.length - 1]}. The value ${out} is far ${out > s[0] ? "above" : "below"} the rest, so it is a possible outlier.`,
+        ],
       });
     },
   },
@@ -455,6 +574,15 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
         prompt: `The table shows ${h.ctx.what}. ${tex} Which bin contains the median?`,
         correct: m(h.labels[bin]),
         wrong: r.shuffle(others).slice(0, 3).map(m),
+        solution: [
+          `There are ${m(`${h.counts.join(" + ")} = ${sum(h.counts)}`)} values, so the median is the ${
+            sum(h.counts) % 2 ? `${(sum(h.counts) + 1) / 2}th value` : `average of the ${sum(h.counts) / 2}th and ${sum(h.counts) / 2 + 1}th values`
+          } in order.`,
+          `Keep a running total of the frequencies: ${h.counts
+            .slice(0, bin + 1)
+            .map((_, i) => sum(h.counts.slice(0, i + 1)))
+            .join(", ")}. The running total first reaches the middle in the ${m(h.labels[bin])} bin.`,
+        ],
       });
     },
   },
@@ -465,11 +593,18 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
     generate: (r) => {
       const h = histogram(r, r.pick(Object.keys(SHAPES) as Shape[]));
       const i = r.int(0, h.counts.length - 1);
-      return roundedQ(
-        `The table shows ${h.ctx.what}. ${h.tex} What is the relative frequency of the ${m(h.labels[i])} bin, as a percent? Round to the nearest tenth.`,
-        (h.counts[i] / sum(h.counts)) * 100,
-        1,
-        "%",
+      const total = sum(h.counts);
+      return solved(
+        roundedQ(
+          `The table shows ${h.ctx.what}. ${h.tex} What is the relative frequency of the ${m(h.labels[i])} bin, as a percent? Round to the nearest tenth.`,
+          (h.counts[i] / total) * 100,
+          1,
+          "%",
+        ),
+        [
+          `Total number of values: ${m(`${h.counts.join(" + ")} = ${total}`)}.`,
+          `Relative frequency = bin count ÷ total: ${m(`\\frac{${h.counts[i]}}{${total}} ${approx(h.counts[i] / total, 4)}`)}, about ${round((h.counts[i] / total) * 100, 1)}%.`,
+        ],
       );
     },
   },
@@ -498,7 +633,7 @@ const l3 = lessonTemplates("st.l3", "stats-center", [
     type: "numeric",
     generate: (r) => {
       const xs = sample(r, r.int(5, 8), 10, 60);
-      return roundedQ(`Find the mean of ${list(xs)}. Round to the nearest tenth if needed.`, mean(xs));
+      return solved(roundedQ(`Find the mean of ${list(xs)}. Round to the nearest tenth if needed.`, mean(xs)), meanSteps(xs));
     },
   },
   {
@@ -507,7 +642,7 @@ const l3 = lessonTemplates("st.l3", "stats-center", [
     type: "numeric",
     generate: (r) => {
       const xs = sample(r, r.pick([5, 7, 9]), 1, 40);
-      return numQ({ prompt: `Find the median of ${list(xs)}.`, answer: median(xs) });
+      return numQ({ prompt: `Find the median of ${list(xs)}.`, answer: median(xs), solution: medianSteps(xs) });
     },
   },
   {
@@ -516,7 +651,7 @@ const l3 = lessonTemplates("st.l3", "stats-center", [
     type: "numeric",
     generate: (r) => {
       const xs = sample(r, r.pick([6, 8, 10]), 1, 40);
-      return numQ({ prompt: `Find the median of ${list(xs)}.`, answer: median(xs) });
+      return numQ({ prompt: `Find the median of ${list(xs)}.`, answer: median(xs), solution: medianSteps(xs) });
     },
   },
   {
@@ -527,7 +662,14 @@ const l3 = lessonTemplates("st.l3", "stats-center", [
       const base = distinct(r, 6, 1, 30);
       const mode = base[0];
       const xs = r.shuffle([...base, mode, mode]);
-      return numQ({ prompt: `Find the mode of ${list(xs)}.`, answer: mode });
+      return numQ({
+        prompt: `Find the mode of ${list(xs)}.`,
+        answer: mode,
+        solution: [
+          `Put the values in order to make repeats easy to see: ${list(sorted(xs))}.`,
+          `The mode is the most frequent value. ${mode} appears 3 times and every other value appears once, so the mode is ${mode}.`,
+        ],
+      });
     },
   },
   {
@@ -544,6 +686,11 @@ const l3 = lessonTemplates("st.l3", "stats-center", [
           return numQ({
             prompt: `Rosa's first ${n} test scores are ${list(xs)}. What score does she need on the next test so that her mean is exactly ${target}?`,
             answer: need,
+            solution: [
+              `For a mean of ${target} over ${n + 1} tests, the scores must add to ${m(`${target} \\times ${n + 1} = ${target * (n + 1)}`)}.`,
+              `Her first ${n} scores add to ${m(`${xs.join(" + ")} = ${sum(xs)}`)}.`,
+              `She needs ${m(`${target * (n + 1)} - ${sum(xs)} = ${need}`)}.`,
+            ],
           });
         }
       }
@@ -557,9 +704,16 @@ const l3 = lessonTemplates("st.l3", "stats-center", [
       const n = r.int(4, 9);
       const mu = r.int(12, 40);
       const add = r.int(1, 90);
-      return roundedQ(
-        `The mean of ${n} values is ${mu}. A new value of ${add} is added. What is the new mean? Round to the nearest tenth if needed.`,
-        (n * mu + add) / (n + 1),
+      return solved(
+        roundedQ(
+          `The mean of ${n} values is ${mu}. A new value of ${add} is added. What is the new mean? Round to the nearest tenth if needed.`,
+          (n * mu + add) / (n + 1),
+        ),
+        [
+          `The ${n} values add to mean × count: ${m(`${mu} \\times ${n} = ${n * mu}`)}.`,
+          `Add the new value: ${m(`${n * mu} + ${add} = ${n * mu + add}`)}, and now there are ${n + 1} values.`,
+          `New mean: ${m(`\\frac{${n * mu + add}}{${n + 1}} ${approx((n * mu + add) / (n + 1), 1)}`)}.`,
+        ],
       );
     },
   },
@@ -577,6 +731,11 @@ const l3 = lessonTemplates("st.l3", "stats-center", [
           "The median increases and the mean stays the same.",
           "Both the mean and the median increase.",
           "Neither the mean nor the median changes.",
+        ],
+        solution: [
+          `The median is the middle (4th) value, ${xs[3]}. Changing the largest value does not change which value is in the middle, so the median stays ${xs[3]}.`,
+          `The sum goes up by ${m(`${big} - ${xs[6]} = ${big - xs[6]}`)}, so the mean goes up by ${m(`\\frac{${big - xs[6]}}{7} ${approx((big - xs[6]) / 7, 1)}`)}.`,
+          "The median is resistant to extreme values; the mean is not.",
         ],
       });
     },
@@ -598,6 +757,10 @@ const l3 = lessonTemplates("st.l3", "stats-center", [
           "The mean and the median are equal.",
           "The median is always greater than the mean.",
         ],
+        solution: [
+          `In a distribution skewed ${right ? "right" : "left"}, a few unusually ${right ? "large" : "small"} values form a long tail on the ${right ? "right" : "left"}.`,
+          `The mean is pulled toward the tail, but the median (the middle value) barely moves. So the mean is ${right ? "greater" : "less"} than the median.`,
+        ],
       });
     },
   },
@@ -610,13 +773,20 @@ const l3 = lessonTemplates("st.l3", "stats-center", [
       const counts = vals.map(() => r.int(1, 9));
       const n = sum(counts);
       const total = sum(vals.map((v, i) => v * counts[i]));
-      return roundedQ(
-        `The table shows how many siblings each student in a class has. ${table(
-          [tx("Siblings"), ...vals],
-          [[tx("Students"), ...counts]],
-        )} Find the mean number of siblings. Round to the nearest hundredth.`,
-        total / n,
-        2,
+      return solved(
+        roundedQ(
+          `The table shows how many siblings each student in a class has. ${table(
+            [tx("Siblings"), ...vals],
+            [[tx("Students"), ...counts]],
+          )} Find the mean number of siblings. Round to the nearest hundredth.`,
+          total / n,
+          2,
+        ),
+        [
+          `Multiply each value by its count and add: ${m(vals.map((v, i) => `${v}(${counts[i]})`).join(" + ") + ` = ${total}`)}. This is the total number of siblings.`,
+          `Count the students: ${m(`${counts.join(" + ")} = ${n}`)}.`,
+          `Mean: ${m(`\\frac{${total}}{${n}} ${approx(total / n, 2)}`)} siblings.`,
+        ],
       );
     },
   },
@@ -634,6 +804,13 @@ const l3 = lessonTemplates("st.l3", "stats-center", [
           [[tx("Students"), ...counts]],
         )} Find the median rating.`,
         answer: median(data),
+        solution: [
+          `There are ${m(`${counts.join(" + ")} = ${data.length}`)} ratings. The table already lists them in order.`,
+          data.length % 2
+            ? `The median is the ${(data.length + 1) / 2}th rating.`
+            : `The median is the average of the ${data.length / 2}th and ${data.length / 2 + 1}th ratings.`,
+          `Running totals of the counts: ${counts.map((_, i) => `${vals[i]}: ${sum(counts.slice(0, i + 1))}`).join(", ")}. So the median is ${median(data)}.`,
+        ],
       });
     },
   },
@@ -651,6 +828,10 @@ const l3 = lessonTemplates("st.l3", "stats-center", [
           "The mean, because it uses every value",
           "The mean, because the data are skewed",
           "The mode, because it is always the most typical",
+        ],
+        solution: [
+          `Mean: ${m(`\\frac{${sum(xs) + out}}{7} ${approx((sum(xs) + out) / 7, 1)}`)} dollars per hour, which is more than every worker earns. Median: ${median([...xs, out])} dollars per hour.`,
+          `The owner's ${out} dollars per hour is an extreme value that pulls the mean up. The median is resistant, so it better describes typical pay.`,
         ],
       });
     },
@@ -692,7 +873,7 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
     type: "numeric",
     generate: (r) => {
       const xs = boxData(r);
-      return numQ({ prompt: `Find ${m("Q_1")} for the data ${list(xs)}.`, answer: quartiles(xs).q1 });
+      return numQ({ prompt: `Find ${m("Q_1")} for the data ${list(xs)}.`, answer: quartiles(xs).q1, solution: quartileSteps(xs).slice(0, 3) });
     },
   },
   {
@@ -701,7 +882,11 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
     type: "numeric",
     generate: (r) => {
       const xs = boxData(r);
-      return numQ({ prompt: `Find ${m("Q_3")} for the data ${list(xs)}.`, answer: quartiles(xs).q3 });
+      return numQ({
+        prompt: `Find ${m("Q_3")} for the data ${list(xs)}.`,
+        answer: quartiles(xs).q3,
+        solution: [...quartileSteps(xs).slice(0, 2), quartileSteps(xs)[3]],
+      });
     },
   },
   {
@@ -711,7 +896,11 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
     generate: (r) => {
       const xs = r.next() < 0.5 ? boxData(r) : distinct(r, r.pick([8, 10, 12]), 2, 60);
       const { q1, q3 } = quartiles(xs);
-      return numQ({ prompt: `Find the interquartile range of ${list(xs)}.`, answer: q3 - q1 });
+      return numQ({
+        prompt: `Find the interquartile range of ${list(xs)}.`,
+        answer: q3 - q1,
+        solution: [...quartileSteps(xs), `${m(`IQR = Q_3 - Q_1 = ${q3} - ${q1} = ${q3 - q1}`)}.`],
+      });
     },
   },
   {
@@ -720,7 +909,13 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
     type: "numeric",
     generate: (r) => {
       const xs = sample(r, r.int(6, 10), 1, 99);
-      return numQ({ prompt: `Find the range of ${list(xs)}.`, answer: Math.max(...xs) - Math.min(...xs) });
+      const hi = Math.max(...xs);
+      const lo = Math.min(...xs);
+      return numQ({
+        prompt: `Find the range of ${list(xs)}.`,
+        answer: hi - lo,
+        solution: [`The largest value is ${hi} and the smallest is ${lo}.`, `Range = maximum − minimum: ${m(`${hi} - ${lo} = ${hi - lo}`)}.`],
+      });
     },
   },
   {
@@ -732,6 +927,7 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
       return numQ({
         prompt: `A box plot of the minutes students spent reading has five-number summary: ${summaryText(s)}. What is the IQR?`,
         answer: s.q3 - s.q1,
+        solution: [`The IQR is the length of the box: ${m(`Q_3 - Q_1`)}.`, `${m(`${s.q3} - ${s.q1} = ${s.q3 - s.q1}`)}.`],
       });
     },
   },
@@ -745,6 +941,11 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
       return numQ({
         prompt: `A data set has ${m(`Q_1 = ${q1}`)} and ${m(`Q_3 = ${q3}`)}. Using the ${m("1.5 \\cdot IQR")} rule, any value above what number is an outlier?`,
         answer: q3 + 1.5 * (q3 - q1),
+        solution: [
+          `${m(`IQR = ${q3} - ${q1} = ${q3 - q1}`)}.`,
+          `${m(`1.5 \\cdot ${q3 - q1} = ${1.5 * (q3 - q1)}`)}.`,
+          `Upper fence: ${m(`Q_3 + 1.5 \\cdot IQR = ${q3} + ${1.5 * (q3 - q1)} = ${q3 + 1.5 * (q3 - q1)}`)}. Any value above it is an outlier.`,
+        ],
       });
     },
   },
@@ -758,6 +959,11 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
       return numQ({
         prompt: `A data set has ${m(`Q_1 = ${q1}`)} and ${m(`Q_3 = ${q3}`)}. Using the ${m("1.5 \\cdot IQR")} rule, any value below what number is an outlier?`,
         answer: q1 - 1.5 * (q3 - q1),
+        solution: [
+          `${m(`IQR = ${q3} - ${q1} = ${q3 - q1}`)}.`,
+          `${m(`1.5 \\cdot ${q3 - q1} = ${1.5 * (q3 - q1)}`)}.`,
+          `Lower fence: ${m(`Q_1 - 1.5 \\cdot IQR = ${q1} - ${1.5 * (q3 - q1)} = ${q1 - 1.5 * (q3 - q1)}`)}. Any value below it is an outlier.`,
+        ],
       });
     },
   },
@@ -777,6 +983,11 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
         prompt: `A data set has five-number summary ${summaryText({ min: q1 - iqr, q1, med, q3, max })}. Which of these data values is an outlier by the ${m("1.5 \\cdot IQR")} rule?`,
         correct: `${max}`,
         wrong: inside.map(String),
+        solution: [
+          `${m(`IQR = ${q3} - ${q1} = ${iqr}`)}, so ${m(`1.5 \\cdot IQR = ${1.5 * iqr}`)}.`,
+          `Fences: ${m(`${q1} - ${1.5 * iqr} = ${q1 - 1.5 * iqr}`)} and ${m(`${q3} + ${1.5 * iqr} = ${upper}`)}.`,
+          `Only ${max} is outside the fences (above ${upper}), so it is the outlier.`,
+        ],
       });
     },
   },
@@ -798,6 +1009,10 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
         prompt: `A box plot has five-number summary ${summaryText(s)}. About what percent of the data values are ${ask.text}?`,
         answer: ask.pct,
         display: `About ${ask.pct}%`,
+        solution: [
+          "The quartiles and median split the data into four parts with about 25% of the values in each: minimum to Q1, Q1 to median, median to Q3, Q3 to maximum.",
+          `Count the quarters that are ${ask.text}: ${ask.pct / 25} quarter${ask.pct === 25 ? "" : "s"}, so about ${ask.pct}%.`,
+        ],
       });
     },
   },
@@ -820,6 +1035,10 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
           `${wider === "Class X" ? "Class Y" : "Class X"}, because its IQR is larger`,
           "Neither, because the medians are about the same",
         ],
+        solution: [
+          `The middle 50% is measured by the IQR. Class X: ${m(`${x.q3} - ${x.q1} = ${x.q3 - x.q1}`)}. Class Y: ${m(`${y.q3} - ${y.q1} = ${y.q3 - y.q1}`)}.`,
+          `${wider} has the larger IQR. The other class has the larger range (${Math.max(x.max - x.min, y.max - y.min)}), but that comes from its extreme values, not its middle half.`,
+        ],
       });
     },
   },
@@ -838,6 +1057,13 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
       return numQ({
         prompt: `How many outliers does the data set ${list(xs)} have, using the ${m("1.5 \\cdot IQR")} rule?`,
         answer: count,
+        solution: [
+          ...quartileSteps(xs),
+          `${m(`IQR = ${q3} - ${q1} = ${iqr}`)}. Fences: ${m(`${q1} - ${1.5 * iqr} = ${q1 - 1.5 * iqr}`)} and ${m(`${q3} + ${1.5 * iqr} = ${q3 + 1.5 * iqr}`)}.`,
+          count === 0
+            ? "Every value is between the fences, so there are no outliers."
+            : `Values outside the fences: ${list(xs.filter((x) => x < q1 - 1.5 * iqr || x > q3 + 1.5 * iqr))}. That is ${count} outlier${count === 1 ? "" : "s"}.`,
+        ],
       });
     },
   },
@@ -886,6 +1112,7 @@ const l5 = lessonTemplates("st.l5", "stats-standard-deviation", [
       return numQ({
         prompt: `The data set ${list(xs)} has mean ${mean(xs)}. What is the deviation of the value ${x} from the mean?`,
         answer: x - mean(xs),
+        solution: [`Deviation = value − mean.`, `${m(`${x} - ${mean(xs)} = ${x - mean(xs)}`)}. ${x - mean(xs) < 0 ? "It is negative because the value is below the mean." : x === mean(xs) ? "The value equals the mean." : "It is positive because the value is above the mean."}`],
       });
     },
   },
@@ -895,7 +1122,7 @@ const l5 = lessonTemplates("st.l5", "stats-standard-deviation", [
     type: "numeric",
     generate: (r) => {
       const xs = intMeanSet(r, 2, 20);
-      return roundedQ(`Find the sample standard deviation of ${list(xs)}. Round to the nearest tenth.`, sd(xs));
+      return solved(roundedQ(`Find the sample standard deviation of ${list(xs)}. Round to the nearest tenth.`, sd(xs)), sdSteps(xs));
     },
   },
   {
@@ -904,7 +1131,10 @@ const l5 = lessonTemplates("st.l5", "stats-standard-deviation", [
     type: "numeric",
     generate: (r) => {
       const xs = intMeanSet(r, 1, 15);
-      return roundedQ(`Find the sample variance of ${list(xs)}. Round to the nearest hundredth if needed.`, variance(xs), 2);
+      return solved(
+        roundedQ(`Find the sample variance of ${list(xs)}. Round to the nearest hundredth if needed.`, variance(xs), 2),
+        sdSteps(xs, "variance"),
+      );
     },
   },
   {
@@ -925,6 +1155,10 @@ const l5 = lessonTemplates("st.l5", "stats-standard-deviation", [
         prompt: `Each data set below has mean ${c}. Which data set has the ${largest ? "largest" : "smallest"} standard deviation?`,
         correct: list(ans),
         wrong: sets.filter((s) => s !== ans).map(list),
+        solution: [
+          `Standard deviation measures how far values typically are from the mean, ${c}.`,
+          `In ${list(ans)} the values are ${largest ? "farthest from" : "closest to"} ${c} (at most ${largest ? 12 : 1} away), so this set has the ${largest ? "largest" : "smallest"} standard deviation.`,
+        ],
       });
     },
   },
@@ -941,6 +1175,10 @@ const l5 = lessonTemplates("st.l5", "stats-standard-deviation", [
         prompt: `A distribution has mean ${mu} and standard deviation ${s}. What is the z-score of the value ${x}?`,
         answer: z,
         tolerance: 0.01,
+        solution: [
+          `${m(`z = \\frac{x - \\bar{x}}{s}`)}.`,
+          `${m(`z = \\frac{${x} - ${mu}}{${s}} = \\frac{${x - mu}}{${s}} = ${z}`)}. The value is ${Math.abs(z)} standard deviations ${z > 0 ? "above" : "below"} the mean.`,
+        ],
       });
     },
   },
@@ -955,6 +1193,10 @@ const l5 = lessonTemplates("st.l5", "stats-standard-deviation", [
       return numQ({
         prompt: `Heights of a plant species have mean ${mu} mm and standard deviation ${s} mm. What height has a z-score of ${m(z)}?`,
         answer: mu + z * s,
+        solution: [
+          `A z-score of ${m(z)} means ${Math.abs(z)} standard deviations ${z > 0 ? "above" : "below"} the mean.`,
+          `${m(`x = \\bar{x} + z \\cdot s = ${mu} + (${z})(${s}) = ${mu} ${z > 0 ? "+" : "-"} ${Math.abs(z * s)} = ${mu + z * s}`)} mm.`,
+        ],
       });
     },
   },
@@ -980,6 +1222,11 @@ const l5 = lessonTemplates("st.l5", "stats-standard-deviation", [
           prompt: `Leo scored ${x1} on the ${subj[0]} test (class mean ${m1}, standard deviation ${s1}) and ${x2} on the ${subj[1]} test (class mean ${m2}, standard deviation ${s2}). On which test did he do better relative to his class?`,
           correct: `The ${better} test, because his z-score is higher`,
           wrong: [`The ${worse} test, because his z-score is higher`, `The ${x1 >= x2 ? subj[0] : subj[1]} test, because his score is higher`, "Both equally, because both scores are above the mean"],
+          solution: [
+            "Raw scores from different tests can't be compared directly. Compare z-scores: how many standard deviations above the class mean.",
+            `${subj[0]}: ${m(`z = \\frac{${x1} - ${m1}}{${s1}} ${approx(z1, 2)}`)}. ${subj[1]}: ${m(`z = \\frac{${x2} - ${m2}}{${s2}} ${approx(z2, 2)}`)}.`,
+            `The ${better} z-score is higher, so he did better on the ${better} test relative to his class.`,
+          ],
         });
       }
     },
@@ -996,6 +1243,10 @@ const l5 = lessonTemplates("st.l5", "stats-standard-deviation", [
         prompt: `Test scores have mean ${mu} and standard deviation ${s}. The teacher adds ${c} points to every score. What are the new mean and standard deviation?`,
         correct: `Mean ${mu + c}, standard deviation ${s}`,
         wrong: [`Mean ${mu + c}, standard deviation ${s + c}`, `Mean ${mu}, standard deviation ${s + c}`, `Mean ${mu}, standard deviation ${s}`],
+        solution: [
+          `Adding ${c} to every score shifts the whole distribution up by ${c}, so the mean becomes ${m(`${mu} + ${c} = ${mu + c}`)}.`,
+          `Every score moves by the same amount, so the distances between scores (and from the mean) do not change. The standard deviation stays ${s}.`,
+        ],
       });
     },
   },
@@ -1017,11 +1268,19 @@ const l5 = lessonTemplates("st.l5", "stats-standard-deviation", [
         return numQ({
           prompt: `${ctx.what} have a standard deviation of ${s} ${ctx.unit}. If every value is converted to ${ctx.conv}, what is the new standard deviation, in ${ctx.conv}?`,
           answer: s * ctx.k,
+          solution: [
+            `Converting ${ctx.unit} to ${ctx.conv} multiplies every value by ${ctx.k}.`,
+            `Multiplying every value by ${ctx.k} multiplies the standard deviation by ${ctx.k}: ${m(`${s} \\times ${ctx.k} = ${s * ctx.k}`)} ${ctx.conv}.`,
+          ],
         });
       }
       return numQ({
         prompt: `A data set has standard deviation ${s}. Every value is multiplied by ${k}. What is the new standard deviation?`,
         answer: s * k,
+        solution: [
+          `Multiplying every value by ${k} stretches every distance from the mean by a factor of ${k}.`,
+          `So the standard deviation is multiplied by ${k}: ${m(`${s} \\times ${k} = ${s * k}`)}.`,
+        ],
       });
     },
   },
@@ -1039,6 +1298,10 @@ const l5 = lessonTemplates("st.l5", "stats-standard-deviation", [
           `Every student's time is within ${s} minutes of ${mu} minutes.`,
           `The times range from ${mu - s} to ${mu + s} minutes.`,
           `About ${s}% of students took longer than ${mu} minutes.`,
+        ],
+        solution: [
+          "The standard deviation is a typical distance between the values and the mean. It is not a percent, and it does not set the smallest and largest values.",
+          `So the times typically differ from ${mu} minutes by about ${s} minutes. Some times can be farther than ${s} minutes from the mean.`,
         ],
       });
     },
