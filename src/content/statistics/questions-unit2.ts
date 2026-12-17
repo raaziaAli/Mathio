@@ -610,10 +610,10 @@ const l7 = lessonTemplates("st.l7", "stats-scatterplots", [
 // ───────────── Lesson 8: Regression lines ─────────────
 
 const REG = [
-  { x: "age of a used car (years)", y: "price (thousands of dollars)", sx: "year of age", sy: "thousand dollars", aRange: [20, 30], b: [-25, -8], xr: [1, 8] },
+  { x: "age of a used car (years)", y: "price (thousands of dollars)", sx: "year of age", sy: "thousand dollars", aRange: [20, 30], b: [-25, -8], xr: [1, 7] },
   { x: "hours of practice", y: "typing speed (words per minute)", sx: "hour of practice", sy: "words per minute", aRange: [20, 40], b: [8, 30], xr: [2, 12] },
   { x: "distance from school (miles)", y: "commute time (minutes)", sx: "mile", sy: "minutes", aRange: [3, 10], b: [15, 40], xr: [1, 9] },
-  { x: "outdoor temperature (°F)", y: "hot chocolate sales (cups)", sx: "degree", sy: "cups", aRange: [150, 220], b: [-30, -12], xr: [20, 60] },
+  { x: "outdoor temperature (°F)", y: "hot chocolate sales (cups)", sx: "degree", sy: "cups", aRange: [150, 220], b: [-30, -12], xr: [20, 45] },
   { x: "number of weeks of training", y: "mile time (minutes)", sx: "week", sy: "minutes", aRange: [9, 12], b: [-3, -1], xr: [1, 10] },
 ];
 

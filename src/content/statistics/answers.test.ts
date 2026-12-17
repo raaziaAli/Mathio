@@ -282,6 +282,13 @@ describe("statistics answers match the data in the prompt", () => {
     }
   });
 
+  it("predictions in context are always positive (no negative prices, sales or times)", () => {
+    for (let s = 1; s <= 5000; s++) {
+      const q = gen("st.l8.1", s);
+      expect(ans(q), q.prompt).toBeGreaterThan(0);
+    }
+  });
+
   it("the direction question matches the sign of r", () => {
     for (let s = 1; s <= SEEDS; s++) {
       const q = gen("st.l7.6", s);
