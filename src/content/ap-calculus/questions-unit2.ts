@@ -435,7 +435,7 @@ const l6 = lessonTemplates("apc.l6", "apc-differentiability", [
       const c = r.int(-6, 6);
       const left = r.next() < 0.5;
       return numQ({
-        prompt: `Let \\(f(x) = ${coef(k, `|${xMinus(a)}|`)} ${pm(c)}\\). Compute \\(\\lim_{h \\to 0^${left ? "-" : "+"}} \\frac{f(${a} + h) - f(${a})}{h}\\).`,
+        prompt: `Let \\(f(x) = ${coef(k, `|${xMinus(a)}|`)}${c === 0 ? "" : ` ${pm(c)}`}\\). Compute \\(\\lim_{h \\to 0^${left ? "-" : "+"}} \\frac{f(${a} + h) - f(${a})}{h}\\).`,
         answer: left ? -k : k,
       });
     },
@@ -451,7 +451,7 @@ const l6 = lessonTemplates("apc.l6", "apc-differentiability", [
       const b = p - c * c;
       return writtenQ({
         prompt: `Find \\(a\\) and \\(b\\) so that \\(f\\) is differentiable at \\(x = ${c}\\). Explain why you need two conditions. ${d(cases("f(x)", [[poly([1, 0, p]), `x \\le ${c}`], ["ax + b", `x > ${c}`]]))}`,
-        model: `Differentiable implies continuous, so the values must match: \\(${c * c + p} = ${a === 0 ? "" : `${paren(c)}a + `}b\\). The one-sided slopes must also match: \\(2(${c}) = a\\), so \\(a = ${a}\\). Then \\(b = ${c * c + p} - ${paren(a * c)} = ${b}\\).`,
+        model: `Differentiable implies continuous, so the values must match: \\(${c * c + p} = ${c === 1 ? "a" : c === -1 ? "-a" : `${paren(c)}a`} + b\\). The one-sided slopes must also match: \\(2(${c}) = a\\), so \\(a = ${a}\\). Then \\(b = ${c * c + p} - ${paren(a * c)} = ${b}\\).`,
         rubric: "1 pt: matches values (continuity) and slopes. 1 pt: a = " + a + ", b = " + b + ".",
       });
     },
@@ -532,7 +532,7 @@ const l7 = lessonTemplates("apc.l7", "apc-derivative-rules", [
         correct: m(coef(-k * a, `x^{${-k - 1}}`)),
         wrong: [
           m(coef(-k * a, `x^{${-k + 1}}`)),
-          m(`${frac(a, k)}x^{${-k - 1}}`),
+          m(a % k === 0 ? coef(a / k, `x^{${-k - 1}}`) : `${frac(a, k)}x^{${-k - 1}}`),
           m(`\\frac{${a}}{${coef(k, xPow(k - 1))}}`),
           m(coef(-k * a, `x^{${-k}}`)),
         ],
@@ -665,7 +665,7 @@ const l7 = lessonTemplates("apc.l7", "apc-derivative-rules", [
       const s = fracText(a, k);
       return writtenQ({
         prompt: `Write an equation of the line tangent to \\(y = ${2 * a}\\sqrt{x}\\) at \\(x = ${x0}\\). Use it to approximate \\(y\\) at \\(x = ${x0} + 0.1\\).`,
-        model: `\\(y' = ${a}x^{-1/2}\\), so the slope at \\(x = ${x0}\\) is \\(${frac(a, k)}\\) and the point is \\((${x0}, ${y0})\\). Tangent line: \\(y = ${y0} + ${frac(a, k).startsWith("-") ? `(${frac(a, k)})` : frac(a, k)}(x - ${x0})\\). At \\(x = ${x0}.1\\): \\(y \\approx ${y0} + 0.1 \\cdot ${frac(a, k).startsWith("-") ? `(${frac(a, k)})` : frac(a, k)} \\approx ${Math.round((y0 + (0.1 * a) / k) * 1000) / 1000}\\).`,
+        model: `\\(y' = ${coef(a, "x^{-1/2}")}\\), so the slope at \\(x = ${x0}\\) is \\(${frac(a, k)}\\) and the point is \\((${x0}, ${y0})\\). Tangent line: \\(y = ${y0} + ${frac(a, k).startsWith("-") ? `(${frac(a, k)})` : frac(a, k)}(x - ${x0})\\). At \\(x = ${x0}.1\\): \\(y \\approx ${y0} + 0.1 \\cdot ${frac(a, k).startsWith("-") ? `(${frac(a, k)})` : frac(a, k)} \\approx ${Math.round((y0 + (0.1 * a) / k) * 1000) / 1000}\\).`,
         rubric: "1 pt: slope " + s + " and point (" + x0 + ", " + y0 + ") with a correct tangent line. 1 pt: correct approximation from the tangent line.",
       });
     },
@@ -720,8 +720,8 @@ const l8 = lessonTemplates("apc.l8", "apc-product-quotient", [
     difficulty: 2,
     type: "numeric",
     generate: (r) => {
-      const u = [r.nonzero(-4, 4), r.int(-6, 6)];
-      const v = [r.nonzero(-3, 3), 0, r.int(-6, 6)];
+      const u = [r.nonzero(-4, 4), r.nonzero(-6, 6)];
+      const v = [r.nonzero(-3, 3), 0, r.nonzero(-6, 6)];
       const a = r.int(-3, 3);
       return numQ({
         prompt: `If \\(f(x) = (${poly(u)})(${poly(v)})\\), find \\(f'(${a})\\).`,
@@ -878,7 +878,7 @@ const l8 = lessonTemplates("apc.l8", "apc-product-quotient", [
       const num = c - a * a;
       return writtenQ({
         prompt: `Let \\(f(x) = \\frac{x}{x^2 + ${c}}\\). Find \\(f'(x)\\), then write an equation of the tangent line at \\(x = ${a}\\).`,
-        model: `\\(f'(x) = \\frac{(1)(x^2 + ${c}) - x(2x)}{(x^2 + ${c})^2} = \\frac{${c} - x^2}{(x^2 + ${c})^2}\\). \\(f(${a}) = ${frac(a, den)}\\) and \\(f'(${a}) = ${frac(num, den * den)}\\), so \\(y = ${frac(a, den)} + ${num < 0 ? `(${frac(num, den * den)})` : frac(num, den * den)}(x - ${a})\\).`,
+        model: `\\(f'(x) = \\frac{(1)(x^2 + ${c}) - x(2x)}{(x^2 + ${c})^2} = \\frac{${c} - x^2}{(x^2 + ${c})^2}\\). \\(f(${a}) = ${frac(a, den)}\\) and \\(f'(${a}) = ${frac(num, den * den)}\\), so ${num === 0 ? `the tangent line is horizontal: \\(y = ${frac(a, den)}\\)` : `\\(y = ${frac(a, den)} + ${num < 0 ? `(${frac(num, den * den)})` : frac(num, den * den)}(x - ${a})\\)`}.`,
         rubric: "1 pt: correct quotient rule derivative. 1 pt: correct point and slope in the tangent line.",
       });
     },

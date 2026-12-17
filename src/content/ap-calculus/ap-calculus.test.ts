@@ -80,6 +80,98 @@ describe("AP Calculus answers are mathematically correct", () => {
     });
   }
 
+  // Multiple choice limits, including infinite and one-sided ones: the keyed choice must match the numbers.
+  const mcLimitRe = /^Find \\\(\\lim_\{([a-z]) \\to (-?\\infty|-?\d+)(\^[+-])?\} (.*?)\\\)/;
+  const mcLimitTemplates = apCalculusQuestions.filter((t) => t.type === "mc" && mcLimitRe.test(t.generate(new Rng(1)).prompt));
+
+  it("finds multiple choice limit templates", () => {
+    expect(mcLimitTemplates.length).toBeGreaterThanOrEqual(5);
+  });
+
+  for (const t of mcLimitTemplates) {
+    it(`${t.id} (${t.skill}) keyed choice matches the numbers`, () => {
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        const q = t.generate(new Rng(seed * 5003));
+        const [, v, at, side, tex] = q.prompt.match(mcLimitRe)!;
+        const expr = latexToMath(tex);
+        const f = (x: number) => Number(evaluate(expr, { [v]: x }));
+        let samples: number[];
+        if (at.includes("infty")) {
+          const sign = at.startsWith("-") ? -1 : 1;
+          samples = [f(sign * (tex.includes("e^") ? 200 : 1e7))];
+        } else {
+          const a = Number(at);
+          samples = side === "^-" ? [f(a - 1e-6)] : side === "^+" ? [f(a + 1e-6)] : [f(a - 1e-6), f(a + 1e-6)];
+        }
+        const where = `${t.id} seed ${seed * 5003}: ${q.prompt} keyed ${q.answer}, samples ${samples}`;
+        if (q.answer === "\\(\\infty\\)") samples.forEach((s) => expect(s, where).toBeGreaterThan(1e3));
+        else if (q.answer === "\\(-\\infty\\)") samples.forEach((s) => expect(s, where).toBeLessThan(-1e3));
+        else if (q.answer.startsWith("The limit does not exist")) {
+          expect(samples.length, where).toBe(2);
+          expect(Math.abs(samples[0] - samples[1]), where).toBeGreaterThan(1);
+        } else {
+          const want = Number(evaluate(latexToMath(q.answer.replace(/^\\\(|\\\)$/g, ""))));
+          samples.forEach((s) => expect(close(s, want, 1e-3), where).toBe(true));
+        }
+      }
+    });
+  }
+
+  // Removable discontinuities: the value that fills the hole is the limit.
+  const holeRe = /f\(x\) = (\\frac\{.*\}\{.*\})\\\) (?:is not defined at|has a hole at) \\\(x = (-?\d+)\\\)/;
+  const holeTemplates = apCalculusQuestions.filter((t) => t.type === "numeric" && holeRe.test(t.generate(new Rng(1)).prompt));
+  // "Find the value of k that makes f continuous at x = c": with k substituted, both pieces must meet at c.
+  const contRe = /^Find the value of \\\(k\\\) that makes \\\(([a-z])\\\) continuous at \\\(x = (-?\d+)\\\)/;
+  const contTemplates = apCalculusQuestions.filter((t) => t.type === "numeric" && contRe.test(t.generate(new Rng(1)).prompt));
+
+  it("finds hole and continuity templates", () => {
+    expect(holeTemplates.length).toBeGreaterThanOrEqual(2);
+    expect(contTemplates.length).toBeGreaterThanOrEqual(3);
+  });
+
+  for (const t of holeTemplates) {
+    it(`${t.id} (${t.skill}) fills the hole with the limit`, () => {
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        const q = t.generate(new Rng(seed * 4001));
+        const [, tex, at] = q.prompt.match(holeRe)!;
+        const f = (x: number) => Number(evaluate(latexToMath(tex), { x }));
+        const a = Number(at);
+        for (const x of [a - 1e-6, a + 1e-6]) expect(close(f(x), parseNumber(q.answer)!, 1e-3), `${t.id} seed ${seed}: ${tex}`).toBe(true);
+      }
+    });
+  }
+
+  for (const t of contTemplates) {
+    it(`${t.id} (${t.skill}) makes the pieces meet`, () => {
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        const q = t.generate(new Rng(seed * 3001));
+        const c = Number(q.prompt.match(contRe)![2]);
+        const rows = q.prompt.match(/\\begin\{cases\} (.*) \\end\{cases\}/)![1].split(" \\\\ ").map((row) => row.split(",")[0]);
+        expect(rows.length).toBe(2);
+        const k = parseNumber(q.answer)!;
+        const [left, right] = rows.map((e) => (x: number) => Number(evaluate(latexToMath(e).replace(/\bk(?=x)/g, "k*"), { x, k })));
+        const where = `${t.id} seed ${seed}: ${rows.join(" | ")} with k = ${q.answer}`;
+        expect(close(left(c - 1e-7), right(c + 1e-7), 1e-4), where).toBe(true);
+        expect(close(left(c - 1e-7), right(c), 1e-4) || close(left(c), right(c + 1e-7), 1e-4), where).toBe(true);
+      }
+    });
+  }
+
+  it("apc.l7.8 keyed tangent line touches the curve with the right slope", () => {
+    const t = apCalculusQuestions.find((x) => x.id === "apc.l7.8")!;
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const q = t.generate(new Rng(seed * 2003));
+      const [, tex, at] = q.prompt.match(/f\(x\) = (.*?)\\\) at \\\(x = (-?\d+)\\\)/)!;
+      const line = q.answer.replace(/^\\\(y = |\\\)$/g, "");
+      const f = (x: number) => Number(evaluate(latexToMath(tex), { x }));
+      const g = (x: number) => Number(evaluate(latexToMath(line), { x }));
+      const a = Number(at);
+      const where = `seed ${seed}: f = ${tex}, keyed ${line}`;
+      expect(close(g(a), f(a), 1e-6), where).toBe(true);
+      expect(close(g(a + 1) - g(a), (f(a + 1e-5) - f(a - 1e-5)) / 2e-5, 1e-4), where).toBe(true);
+    }
+  });
+
   for (const t of derivTemplates) {
     it(`${t.id} (${t.skill}) derivatives match a numerical estimate`, () => {
       for (let seed = 1; seed <= SEEDS; seed++) {

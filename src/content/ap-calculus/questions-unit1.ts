@@ -4,6 +4,15 @@ import type { Rng } from "@/lib/questions/rng";
 import type { QuestionTemplate } from "@/lib/questions/types";
 import { cases, d, distinctInts, DNE, INF, n, NEG_INF, poly, polyAt, polyMul, table, xMinus } from "./helpers";
 
+/** A linear factor for products: factor(3) -> "(x - 3)", factor(0) -> "x". */
+const factor = (r: number) => (r === 0 ? "x" : `(${xMinus(r)})`);
+
+/**
+ * For limits that are infinite, "does not exist" is technically also true (an infinite limit is one way a limit fails
+ * to exist), so the "does not exist" choice is worded to mean the two sides disagree.
+ */
+const SIDES_DIFFER = "The limit does not exist because the left and right behavior differ";
+
 /** Infinite-limit answer as a choice: sign 1 -> "\(\infty\)", -1 -> "\(-\infty\)". */
 const inf = (sign: number) => m(sign > 0 ? INF : NEG_INF);
 
@@ -369,12 +378,12 @@ const l2 = lessonTemplates("apc.l2", "apc-limit-algebra", [
       const denom = pow === 1 ? xMinus(a) : `(${xMinus(a)})^2`;
       let correct: string;
       if (pow === 2) correct = inf(Math.sign(c));
-      else if (side === "") correct = DNE;
+      else if (side === "") correct = SIDES_DIFFER;
       else correct = inf(Math.sign(c) * (side === "+" ? 1 : -1));
       return mcQ(r, {
         prompt: `Find \\(\\lim_{x \\to ${a}${side ? `^${side}` : ""}} \\frac{${c}}{${denom}}\\).`,
         correct,
-        wrong: [m(INF), m(NEG_INF), DNE, m(0)],
+        wrong: [m(INF), m(NEG_INF), SIDES_DIFFER, m(0)],
       });
     },
   },
@@ -404,7 +413,7 @@ const l2 = lessonTemplates("apc.l2", "apc-limit-algebra", [
       const num = polyMul([1, -r1], [1, -r2]);
       return writtenQ({
         prompt: `Find \\(\\lim_{x \\to ${r1}} \\frac{${poly(num)}}{${xMinus(r1)}}\\). Show your work and explain why canceling a factor does not change the limit.`,
-        model: `Substitution gives \\(\\frac{0}{0}\\). Factor: \\(\\frac{(${xMinus(r1)})(${xMinus(r2)})}{${xMinus(r1)}} = ${xMinus(r2)}\\) for \\(x \\ne ${r1}\\). The two functions agree everywhere except at \\(x = ${r1}\\), and a limit ignores the value at that point, so the limit is \\(${r1} ${r2 > 0 ? "-" : "+"} ${Math.abs(r2)} = ${r1 - r2}\\).`,
+        model: `Substitution gives \\(\\frac{0}{0}\\). Factor: \\(\\frac{${factor(r1)}${factor(r2)}}{${xMinus(r1)}} = ${xMinus(r2)}\\) for \\(x \\ne ${r1}\\). The two functions agree everywhere except at \\(x = ${r1}\\), and a limit ignores the value at that point, so the limit is \\(${r2 === 0 ? r1 : `${r1} ${r2 > 0 ? "-" : "+"} ${Math.abs(r2)} = ${r1 - r2}`}\\).`,
         rubric: "1 pt: factors and simplifies correctly to get " + (r1 - r2) + ". 1 pt: explains that the functions agree for x near but not equal to " + r1 + ".",
       });
     },
@@ -738,7 +747,7 @@ const l4 = lessonTemplates("apc.l4", "apc-limits-infinity", [
       return mcQ(r, {
         prompt: `Find \\(\\lim_{x \\to ${a}^${side > 0 ? "+" : "-"}} \\frac{${xMinus(-p)}}{${xMinus(a)}}\\).`,
         correct: inf(Math.sign(a + p) * side),
-        wrong: [m(INF), m(NEG_INF), m(1), DNE],
+        wrong: [m(INF), m(NEG_INF), m(1), m(0)],
       });
     },
   },
@@ -773,7 +782,7 @@ const l4 = lessonTemplates("apc.l4", "apc-limits-infinity", [
         });
       }
       return numQ({
-        prompt: `Find \\(\\lim_{x \\to \\infty} \\left(${c} + ${e}e^{-x}\\right)\\).`,
+        prompt: `Find \\(\\lim_{x \\to \\infty} \\left(${c} + ${coef(e, "e^{-x}")}\\right)\\).`,
         answer: c,
       });
     },
@@ -844,7 +853,7 @@ const l4 = lessonTemplates("apc.l4", "apc-limits-infinity", [
       const bot = polyMul([1, -a], [1, -b]);
       return writtenQ({
         prompt: `Find all vertical and horizontal asymptotes of \\(f(x) = \\frac{${poly(top)}}{${poly(bot)}}\\). Justify each answer with a limit.`,
-        model: `\\(f(x) = \\frac{${c === 1 ? "" : c === -1 ? "-" : c}x(${xMinus(a)})}{(${xMinus(a)})(${xMinus(b)})}\\). At \\(x = ${a}\\) the factor cancels, so there is a hole, not an asymptote. At \\(x = ${b}\\), \\(\\lim_{x \\to ${b}^+} f(x) = \\pm\\infty\\), so \\(x = ${b}\\) is a vertical asymptote. \\(\\lim_{x \\to \\pm\\infty} f(x) = ${c}\\) (equal degrees), so \\(y = ${c}\\) is a horizontal asymptote.`,
+        model: `\\(f(x) = \\frac{${coef(c, "x")}${factor(a)}}{${factor(a)}${factor(b)}}\\). At \\(x = ${a}\\) the factor cancels, so there is a hole, not an asymptote. At \\(x = ${b}\\), \\(\\lim_{x \\to ${b}^+} f(x) = \\pm\\infty\\), so \\(x = ${b}\\) is a vertical asymptote. \\(\\lim_{x \\to \\pm\\infty} f(x) = ${c}\\) (equal degrees), so \\(y = ${c}\\) is a horizontal asymptote.`,
         rubric: "1 pt: vertical asymptote x = " + b + " only, noting the hole at x = " + a + ". 1 pt: horizontal asymptote y = " + c + " justified with a limit at infinity.",
       });
     },
