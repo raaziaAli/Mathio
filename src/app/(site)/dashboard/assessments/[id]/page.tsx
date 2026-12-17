@@ -21,6 +21,7 @@ import { requireTeacher } from "@/lib/auth";
 import { getOwnedAssessment, listClasses } from "@/lib/data";
 import { getOrigin } from "@/lib/origin";
 import { generateItem } from "@/lib/questions/generate";
+import { PAPER_VERSIONS, versionLabel } from "@/lib/questions/personalize";
 import { Rng } from "@/lib/questions/rng";
 
 export const metadata: Metadata = { title: "Edit assessment" };
@@ -79,6 +80,21 @@ export default async function Builder(props: PageProps<"/dashboard/assessments/[
           Results
         </Link>
       </div>
+      <p className="mt-3 text-sm text-muted">
+        Paper versions with different numbers:{" "}
+        {Array.from({ length: PAPER_VERSIONS }, (_, v) => (
+          <span key={v} className="mr-3 whitespace-nowrap">
+            <Link href={`/dashboard/assessments/${a.id}/print?v=${v}`} target="_blank" className="font-semibold text-brand">
+              Version {versionLabel(v)}
+            </Link>{" "}
+            (
+            <Link href={`/dashboard/assessments/${a.id}/print?v=${v}&key=1`} target="_blank" className="hover:text-ink">
+              key
+            </Link>
+            )
+          </span>
+        ))}
+      </p>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
         <section>
@@ -160,7 +176,7 @@ export default async function Builder(props: PageProps<"/dashboard/assessments/[
             </p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qr} alt={`QR code for ${shareUrl}`} width={220} height={220} className="mx-auto mt-3 rounded" />
-            <form key={`${a.classId}-${a.showScore}`} action={setDelivery.bind(null, a.id)} className="mt-4 space-y-3 border-t border-line pt-4">
+            <form key={`${a.classId}-${a.showScore}-${a.showAnswers}-${a.uniquePerStudent}-${a.sharedWithDepartment}`} action={setDelivery.bind(null, a.id)} className="mt-4 space-y-3 border-t border-line pt-4">
               <div>
                 <label htmlFor="classId" className="label">
                   Class
@@ -174,9 +190,24 @@ export default async function Builder(props: PageProps<"/dashboard/assessments/[
                   ))}
                 </select>
               </div>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="showScore" defaultChecked={a.showScore} />
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="uniquePerStudent" defaultChecked={a.uniquePerStudent} className="mt-1" />
+                <span>
+                  <span className="font-semibold">Unique version for each student.</span> Same skills, different numbers, so
+                  answers can&apos;t be copied.
+                </span>
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="showScore" defaultChecked={a.showScore} className="mt-1" />
                 Show students their score after they submit
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="showAnswers" defaultChecked={a.showAnswers} className="mt-1" />
+                Show correct answers and worked solutions after they submit (best with unique versions on)
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="sharedWithDepartment" defaultChecked={a.sharedWithDepartment} className="mt-1" />
+                Share with my department
               </label>
               <button className="btn-secondary w-full">Save settings</button>
             </form>
@@ -186,10 +217,14 @@ export default async function Builder(props: PageProps<"/dashboard/assessments/[
             <h2 className="h3">Add questions</h2>
             <form className="mt-3 flex gap-2" method="get">
               <select name="lesson" defaultValue={lessonFilter} className="input" aria-label="Lesson">
-                {allLessons.map((l) => (
-                  <option key={l.slug} value={l.slug}>
-                    Lesson {l.number}: {l.title}
-                  </option>
+                {courses.map((c) => (
+                  <optgroup key={c.slug} label={c.title}>
+                    {c.lessons.map((l) => (
+                      <option key={l.slug} value={l.slug}>
+                        Lesson {l.number}: {l.title}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               <button className="btn-secondary">Go</button>

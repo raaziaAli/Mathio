@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { RichText } from "@/components/RichText";
-import { algebra1 } from "@/content/algebra1";
-import { questionTemplates } from "@/content";
+import { courses, questionTemplates } from "@/content";
 
 const features = [
   {
@@ -17,13 +16,21 @@ const features = [
     body: "Questions are generated from templates, so \"New version\" gives every question new numbers with the same skill and difficulty. Great for retakes and makeup tests.",
   },
   {
+    title: "Practice that builds real understanding",
+    body: "Students practice any lesson on their own with instant feedback and a step-by-step worked solution. Miss a question and the next one practices the same idea with new numbers, until they get five in a row.",
+  },
+  {
+    title: "A different version for every student",
+    body: "Turn it on and each student gets the same skills with their own numbers, so copying a neighbor's answers doesn't work. Answer keys follow each student automatically.",
+  },
+  {
     title: "Auto-graded, with answer keys",
     body: "Share a link or QR code and students answer on any device. Multiple choice and numeric answers grade themselves; you grade show-your-work questions with a rubric.",
   },
 ];
 
 export default function Home() {
-  const lessonCount = algebra1.lessons.length;
+  const lessonCount = courses.reduce((n, c) => n + c.lessons.length, 0);
   return (
     <div>
       <section className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.2fr_1fr] md:py-20">
@@ -40,12 +47,13 @@ export default function Home() {
             <Link href="/signup" className="btn-primary px-5 py-3 text-base">
               Create a free account
             </Link>
-            <Link href="/courses/algebra-1" className="btn-secondary px-5 py-3 text-base">
-              Browse Algebra 1 lessons
+            <Link href="/courses" className="btn-secondary px-5 py-3 text-base">
+              Browse courses
             </Link>
           </div>
           <p className="mt-6 text-sm text-muted">
-            Now available: Algebra 1, Units 1–2 · {lessonCount} lessons · {questionTemplates.length} question templates
+            {courses.length} {courses.length === 1 ? "course" : "courses"} · {lessonCount} lessons · {questionTemplates.length} question
+            templates
           </p>
         </div>
         <div className="card relative self-start overflow-hidden p-6 shadow-sm">
