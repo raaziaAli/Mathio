@@ -42,6 +42,23 @@ describe("AP Calculus course", () => {
   });
 });
 
+describe("AP Calculus worked solutions", () => {
+  for (const t of apCalculusQuestions.filter((x) => x.type !== "written")) {
+    it(`${t.id} has a solution that reaches the keyed answer`, () => {
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        const q = t.generate(new Rng(seed * 8009));
+        expect(q.solution?.length, `${t.id} seed ${seed}`).toBeGreaterThanOrEqual(1);
+        const text = q.solution!.join(" ");
+        // Numeric answers must appear in the steps, so the worked solution and the key can never disagree.
+        if (q.type === "numeric") {
+          const key = q.answerDisplay.replace(/^\\\(|\\\)$/g, "");
+          expect(text.includes(key), `${t.id} seed ${seed}: solution does not reach ${key}: ${text}`).toBe(true);
+        }
+      }
+    });
+  }
+});
+
 describe("AP Calculus answers are mathematically correct", () => {
   // "Find \(\lim_{v \to a} EXPR\)." with a finite a or infinity: evaluate EXPR numerically near a.
   const limitRe = /^Find \\\(\\lim_\{([a-z]) \\to (-?\\infty|-?\d+)\} (.*?)\\\)/;

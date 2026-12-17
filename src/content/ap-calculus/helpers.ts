@@ -1,5 +1,5 @@
 /** Formatting helpers used only by the AP Calculus question bank. */
-
+import { frac } from "@/lib/questions/format";
 import type { Rng } from "@/lib/questions/rng";
 
 /** One polynomial term with its sign handled by the caller: term(3, 2) -> "3x^2", term(1, 1) -> "x". */
@@ -85,3 +85,10 @@ export function distinctInts(r: Rng, count: number, min: number, max: number, ex
 export const INF = "\\infty";
 export const NEG_INF = "-\\infty";
 export const DNE = "The limit does not exist";
+
+/** A fraction followed by its reduced form when that differs: ratio(6, 8) -> "\frac{6}{8} = \frac{3}{4}", ratio(3, 4) -> "\frac{3}{4}". */
+export function ratio(num: number, den: number): string {
+  const raw = `\\frac{${num}}{${den}}`;
+  const reduced = frac(num, den);
+  return raw === reduced ? raw : `${raw} = ${reduced}`;
+}
