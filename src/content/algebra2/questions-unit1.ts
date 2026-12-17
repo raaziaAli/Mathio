@@ -165,7 +165,7 @@ const l1 = lessonTemplates("a2.l1", "a2-vertex-form", [
       const k = r.int(-8, 8);
       const d = r.nonzero(-3, 3);
       return numQ({
-        solution: [`Use the vertex: ${m(`y = a(x - ${paren(h)})^2 + ${paren(k)}`)}.`, `Substitute the point: ${m(`${a * d * d + k} = a(${h + d} - ${paren(h)})^2 + ${paren(k)} = ${coef(d * d, "a")}${k === 0 ? "" : ` ${plusMinus(k)}`}`)}.`, `Solve: ${m(`${coef(d * d, "a")} = ${a * d * d}`)}, so ${m(`a = ${a}`)}.`],
+        solution: [`Use the vertex: ${m(`y = a(x - ${paren(h)})^2 + ${paren(k)}`)}.`, `Substitute the point: ${m(`${a * d * d + k} = a(${h + d} - ${paren(h)})^2 + ${paren(k)} = ${coef(d * d, "a")}${k === 0 ? "" : ` ${plusMinus(k)}`}`)}.`, d * d === 1 ? `So ${m(`a = ${a}`)}.` : `Solve: ${m(`${coef(d * d, "a")} = ${a * d * d}`)}, so ${m(`a = ${a}`)}.`],
         prompt: `A parabola has its vertex at ${pt(h, k)} and passes through the point ${pt(h + d, a * d * d + k)}. Its equation is ${m("y = a(x - h)^2 + k")}. What is the value of ${m("a")}?`,
         answer: a,
       });
@@ -181,7 +181,7 @@ const l1 = lessonTemplates("a2.l1", "a2-vertex-form", [
       const k = r.nonzero(-8, 8);
       const d = r.nonzero(-2, 2);
       return mcQ(r, {
-        solution: [`Use the vertex: ${m(`y = a(x - ${paren(h)})^2 + ${paren(k)}`)}.`, `Substitute the point: ${m(`${a * d * d + k} = a(${h + d} - ${paren(h)})^2 + ${paren(k)}`)}, so ${m(`${coef(d * d, "a")} = ${a * d * d}`)} and ${m(`a = ${a}`)}.`, `The equation is ${m(`y = ${vform(a, h, k)}`)}.`],
+        solution: [`Use the vertex: ${m(`y = a(x - ${paren(h)})^2 + ${paren(k)}`)}.`, `Substitute the point: ${m(`${a * d * d + k} = a(${h + d} - ${paren(h)})^2 + ${paren(k)}`)}, ${d * d === 1 ? `so ${m(`a = ${a}`)}` : `so ${m(`${coef(d * d, "a")} = ${a * d * d}`)} and ${m(`a = ${a}`)}`}.`, `The equation is ${m(`y = ${vform(a, h, k)}`)}.`],
         prompt: `Which equation describes the parabola with vertex ${pt(h, k)} that passes through ${pt(h + d, a * d * d + k)}?`,
         correct: m(`y = ${vform(a, h, k)}`),
         wrong: [m(`y = ${vform(-a, h, k)}`), m(`y = ${vform(a, -h, k)}`), m(`y = ${vform(a, h, -k)}`), m(`y = ${vform(1, h, k)}`)],
@@ -209,9 +209,13 @@ const l1 = lessonTemplates("a2.l1", "a2-vertex-form", [
       const widest = r.next() < 0.5;
       const sorted = [...picks].sort((p, q) => Math.abs(q.v) - Math.abs(p.v));
       const target = widest ? sorted[sorted.length - 1] : sorted[0];
-      const show = (p: { t: string }) => m(`y = ${p.t}x^2`);
+      const shifts = new Map(picks.map((p) => [p, [r.int(-5, 5), r.int(-6, 6)]]));
+      const show = (p: { v: number; t: string }) => {
+        const [h, k] = shifts.get(p)!;
+        return m(`y = ${vform(p.v, h, k, p.t)}`);
+      };
       return mcQ(r, {
-        solution: [`The larger ${m("|a|")} is, the narrower the parabola. The smaller ${m("|a|")} is, the wider. The sign only decides up or down.`, `${show(target)} has the ${widest ? "smallest" : "largest"} ${m("|a|")} of the four.`],
+        solution: [`Only ${m("|a|")} affects the width: the larger ${m("|a|")} is, the narrower the parabola. Shifts move the graph without changing its shape, and the sign only decides up or down.`, `${show(target)} has the ${widest ? "smallest" : "largest"} ${m("|a|")} of the four.`],
         prompt: `Which parabola is the ${widest ? "widest" : "narrowest"}?`,
         correct: show(target),
         wrong: picks.filter((p) => p !== target).map(show),
@@ -358,9 +362,9 @@ const l2 = lessonTemplates("a2.l2", "a2-quadratic-forms", [
     difficulty: 2,
     type: "numeric",
     generate: (r) => {
-      const t = r.int(1, 4);
-      const s = r.int(0, 30);
-      const what = r.pick(["A ball is thrown upward", "A rocket is launched", "A water balloon is launched"]);
+      const what = r.pick(["A ball is thrown upward", "A model rocket is launched", "A water balloon is launched"]);
+      const t = what.includes("rocket") ? r.int(2, 4) : r.int(1, 2);
+      const s = r.int(0, what.includes("rocket") ? 10 : 6);
       return numQ({
         solution: [`The highest point is at the vertex: ${m(`t = -\\frac{b}{2a} = -\\frac{${32 * t}}{2(-16)} = ${t}`)}.`, `${m(`h(${t}) = -16(${t})^2 + ${32 * t}(${t}) + ${s} = ${16 * t * t + s}`)} feet.`],
         prompt: `${what}. Its height in feet after ${m("t")} seconds is ${m(`h(t) = ${poly([-16, 32 * t, s], "t")}`)}. What is its maximum height, in feet?`,

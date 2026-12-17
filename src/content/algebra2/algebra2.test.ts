@@ -81,6 +81,12 @@ describe("algebra 2 multiple-choice solutions satisfy their equations", () => {
         const [lhs, rhs] = eq.split("=");
         const sols = solutions(q.answer);
         expect(sols.length).toBeGreaterThan(0);
+        // No wrong choice may be the same solution set written differently.
+        const key = (choice: string) =>
+          [...new Set(solutions(choice).map((v) => String(evaluate(toMath(v))).replace(/\s/g, "")))].sort().join("|");
+        for (const c of q.choices!) {
+          if (c !== q.answer) expect(key(c), `${t.id} seed ${seed * 4241}: ${c} equals ${q.answer}`).not.toBe(key(q.answer));
+        }
         for (const s of sols) {
           const x = evaluate(toMath(s));
           const l = evaluate(toMath(lhs), { x });

@@ -78,7 +78,8 @@ function likeTerms(A: number[], B: number[], sign: 1 | -1): string {
     .map((a, i) => {
       const b = pb[i];
       if (a === 0 && b === 0) return "";
-      return `${m(label(n - 1 - i))}: ${m(`${a} ${sign > 0 ? "+" : "-"} ${paren(b)} = ${a + sign * b}`)}`;
+      const deg = n - 1 - i;
+      return `${deg === 0 ? label(deg) : m(label(deg))}: ${m(`${a} ${sign > 0 ? "+" : "-"} ${paren(b)} = ${a + sign * b}`)}`;
     })
     .filter(Boolean)
     .join("; ");
@@ -251,7 +252,7 @@ const l5 = lessonTemplates("a2.l5", "a2-polynomial-operations", [
       const x = r.int(1, Math.floor(W / 2) - 1);
       return numQ({
         solution: [`${m(`V(${x}) = ${x}(${L} - ${2 * x})(${W} - ${2 * x}) = ${x} \\cdot ${L - 2 * x} \\cdot ${W - 2 * x}`)}`, `${m(`= ${x * (L - 2 * x) * (W - 2 * x)}`)} cubic inches.`],
-        prompt: `Squares with side ${m("x")} inches are cut from the corners of a ${L}-inch by ${W}-inch sheet, and the sides are folded up to make an open box with volume ${m(`V(x) = x(${L} - 2x)(${W} - 2x)`)}. Find the volume, in cubic inches, when ${m(`x = ${x}`)}.`,
+        prompt: `Squares with side ${m("x")} inches are cut from the corners of ${[8, 11, 18].includes(L) ? "an" : "a"} ${L}-inch by ${W}-inch sheet, and the sides are folded up to make an open box with volume ${m(`V(x) = x(${L} - 2x)(${W} - 2x)`)}. Find the volume, in cubic inches, when ${m(`x = ${x}`)}.`,
         answer: x * (L - 2 * x) * (W - 2 * x),
       });
     },
@@ -380,7 +381,7 @@ const l6 = lessonTemplates("a2.l6", "a2-polynomial-division", [
         const t = poly([b, d]);
         const tail = t.startsWith("-") ? ` - ${t.slice(1)}` : ` + ${t}`;
         return numQ({
-          solution: [`By the factor theorem, ${m(`p(${c}) = 0`)}: ${m(`(${c})^3 + k(${c})^2 ${plusMinus(b)}(${c}) ${plusMinus(d)} = 0`)}.`, `${m(`${c ** 3} + ${c * c}k ${plusMinus(b * c)} ${plusMinus(d)} = 0`)}, so ${m(`${c * c}k = ${k * c * c}`)} and ${m(`k = ${k}`)}.`],
+          solution: [`By the factor theorem, ${m(`p(${c}) = 0`)}: ${m(`(${c})^3 + k(${c})^2 ${plusMinus(b)}(${c}) ${plusMinus(d)} = 0`)}.`, `${m(`${c ** 3} + ${c * c === 1 ? "" : c * c}k ${plusMinus(b * c)} ${plusMinus(d)} = 0`)}, ${c * c === 1 ? `so ${m(`k = ${k}`)}` : `so ${m(`${c * c}k = ${k * c * c}`)} and ${m(`k = ${k}`)}`}.`],
         prompt: `For what value of ${m("k")} is ${m(fac(c))} a factor of ${m(`x^3 + kx^2${tail}`)}?`,
           answer: k,
         });
@@ -880,14 +881,20 @@ const l8 = lessonTemplates("a2.l8", "a2-polynomial-equations", [
     difficulty: 3,
     type: "mc",
     generate: (r) => {
-      const p = r.int(1, 6);
-      const q = r.int(1, 6);
+      let p = r.int(1, 6);
+      let q = r.int(1, 6);
+      if (p === 1 && q === 1) p = q = 2;
       const ii = (n: number) => (n === 1 ? "i" : `${n}i`);
+      // Every distractor must be a different solution set from the answer, not just a different string.
+      const wrong =
+        p === q
+          ? [m(`x = \\pm ${p}`), m(`x = \\pm ${ii(q)}`), m(`x = \\pm ${p * p}, \\pm ${ii(q * q)}`)]
+          : [m(`x = \\pm ${p}, \\pm ${q}`), m(`x = \\pm ${p}`), m(`x = \\pm ${ii(p)}, \\pm ${q}`), m(`x = \\pm ${ii(q)}`)];
       return mcQ(r, {
         solution: [`Let ${m("u = x^2")}: ${m(`(u - ${p * p})(u + ${q * q}) = 0`)}.`, `${m(`x^2 = ${p * p}`)} gives ${m(`x = \\pm ${p}`)}. ${m(`x^2 = -${q * q}`)} gives ${m(`x = \\pm ${ii(q)}`)}.`],
         prompt: `Solve ${m(`${poly([1, 0, q * q - p * p, 0, -p * p * q * q])} = 0`)}, including any imaginary solutions.`,
         correct: m(`x = \\pm ${p}, \\pm ${ii(q)}`),
-        wrong: [m(`x = \\pm ${p}, \\pm ${q}`), m(`x = \\pm ${p}`), m(`x = \\pm ${ii(p)}, \\pm ${q}`)],
+        wrong,
       });
     },
   },
