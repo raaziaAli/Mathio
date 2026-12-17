@@ -4,8 +4,9 @@ import type { Rng } from "@/lib/questions/rng";
 import type { QuestionTemplate } from "@/lib/questions/types";
 import { correlation, lineEq, lsrl, round, sum, table, tx, xyTable } from "./data";
 
-function roundedQ(prompt: string, value: number, places = 1) {
-  return numQ({ prompt, answer: round(value, places), tolerance: 10 ** -places + 1e-9 });
+function roundedQ(prompt: string, value: number, places = 1, suffix = "") {
+  const answer = round(value, places);
+  return numQ({ prompt, answer, display: suffix ? `${answer}${suffix}` : undefined, tolerance: 10 ** -places + 1e-9 });
 }
 
 // ───────────── Lesson 6: Two-way tables ─────────────
@@ -13,8 +14,8 @@ function roundedQ(prompt: string, value: number, places = 1) {
 const TWO_WAY = [
   { rows: ["Juniors", "Seniors"], cols: ["Drive to school", "Do not drive"], who: "students" },
   { rows: ["Adults", "Teens"], cols: ["Prefer cats", "Prefer dogs"], who: "people" },
-  { rows: ["Has a job", "No job"], cols: ["Sleeps 8+ hours", "Sleeps under 8 hours"], who: "students" },
-  { rows: ["Plays a sport", "No sport"], cols: ["Eats breakfast", "Skips breakfast"], who: "students" },
+  { rows: ["Students with a job", "Students without a job"], cols: ["Sleeps 8+ hours", "Sleeps under 8 hours"], who: "students" },
+  { rows: ["Athletes", "Non-athletes"], cols: ["Eats breakfast", "Skips breakfast"], who: "students" },
   { rows: ["Online shoppers", "In-store shoppers"], cols: ["Satisfied", "Not satisfied"], who: "customers" },
 ];
 
@@ -45,6 +46,10 @@ function twoWay(r: Rng, opts: { associated?: boolean } = {}): TwoWay {
       [c, r2 - c],
     ];
     if (cells.flat().some((v) => v < 2)) continue;
+    // Check the association after rounding to whole counts, so "about the same" and "quite different" stay true.
+    const diff = Math.abs(a / r1 - c / r2);
+    if (opts.associated === false && diff > 0.04) continue;
+    if (opts.associated === true && diff < 0.15) continue;
     const rowTot = [r1, r2];
     const colTot = [a + c, r1 + r2 - a - c];
     const total = r1 + r2;
@@ -92,6 +97,8 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
       return roundedQ(
         `${t.tex} What percent of all ${t.who} are in the "${t.rows[i]}" row and the "${t.cols[j]}" column? Round to the nearest tenth of a percent.`,
         (t.cells[i][j] / t.total) * 100,
+        1,
+        "%",
       );
     },
   },
@@ -105,6 +112,8 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
       return roundedQ(
         `${t.tex} What percent of all ${t.who} are in the "${t.rows[i]}" group? Round to the nearest tenth of a percent.`,
         (t.rowTot[i] / t.total) * 100,
+        1,
+        "%",
       );
     },
   },
@@ -119,6 +128,8 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
       return roundedQ(
         `${t.tex} Of the ${t.who} in the "${t.rows[i]}" group, what percent are in the "${t.cols[j]}" column? Round to the nearest tenth of a percent.`,
         (t.cells[i][j] / t.rowTot[i]) * 100,
+        1,
+        "%",
       );
     },
   },
@@ -133,6 +144,8 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
       return roundedQ(
         `${t.tex} Of the ${t.who} in the "${t.cols[j]}" column, what percent are in the "${t.rows[i]}" group? Round to the nearest tenth of a percent.`,
         (t.cells[i][j] / t.colTot[j]) * 100,
+        1,
+        "%",
       );
     },
   },
@@ -221,6 +234,8 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
       return roundedQ(
         `Students chose a favorite. ${tex} What percent of ${grades[i]} students chose ${lc(opts[j])}? Round to the nearest tenth of a percent.`,
         (cells[i][j] / rowTot[i]) * 100,
+        1,
+        "%",
       );
     },
   },
@@ -231,7 +246,7 @@ const l6 = lessonTemplates("st.l6", "stats-two-way-tables", [
     generate: (r) => {
       const t = twoWay(r, { associated: r.next() < 0.5 });
       const p = t.cells.map((row, i) => round((row[0] / t.rowTot[i]) * 100, 1));
-      const assoc = Math.abs(p[0] - p[1]) >= 10;
+      const assoc = Math.abs(p[0] - p[1]) >= 15;
       return writtenQ({
         prompt: `${t.tex} Is there an association between the two variables? Support your answer with conditional relative frequencies.`,
         model: `${p[0]}% of ${lc(t.rows[0])} and ${p[1]}% of ${lc(t.rows[1])} are in the "${t.cols[0]}" column. ${
@@ -635,7 +650,7 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
     generate: (r) => {
       const c = r.pick([
         {
-          s: "predicts a person's weekly grocery bill (dollars) from household size (people)",
+          s: "predicts a household's weekly grocery bill (dollars) from the number of people in the household",
           a: r.int(30, 60),
           b: r.int(35, 70),
           slope: "each additional person in a household adds about $B to the predicted weekly grocery bill",
@@ -659,6 +674,21 @@ const l8 = lessonTemplates("st.l8", "stats-regression", [
 ]);
 
 // ───────────── Lesson 9: Residuals and r² ─────────────
+
+/**
+ * Residuals with no pattern. Hand-picked so that no shuffle accidentally looks like a U,
+ * an upside-down U or a trend; then flipped and scaled.
+ */
+function randomResiduals(r: Rng): number[] {
+  const base = r.pick([
+    [-1.5, 2, -0.5, 1, -2.5, 1.5, 0.5, -0.5],
+    [1, -2, 0.5, 2.5, -1, -1.5, 2, -1.5],
+    [0.5, 1.5, -2, -1, 2, -0.5, -1.5, 1],
+    [-2, 1, 1.5, -1.5, 0.5, 2, -1, -0.5],
+  ]);
+  const k = r.sign() * r.pick([1, 1.5, 2]);
+  return base.map((v) => v * k);
+}
 
 const l9 = lessonTemplates("st.l9", "stats-residuals", [
   {
@@ -725,7 +755,7 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
       const xs = [1, 2, 3, 4, 5, 6, 7, 8];
       const res = curved
         ? xs.map((x) => round(((x - 4.5) ** 2 - 5.25) * r.int(8, 12) / 10, 1))
-        : r.shuffle([-3, 2, -1, 3, 0, -2, 1, -1]).map((v) => v + r.int(-1, 1) / 2);
+        : randomResiduals(r);
       return mcQ(r, {
         prompt: `The residuals from a linear model, in order of ${m("x")}, are shown. ${xyTable("x", "Residual", xs, res)} Is a linear model appropriate?`,
         correct: curved
@@ -750,6 +780,8 @@ const l9 = lessonTemplates("st.l9", "stats-residuals", [
       return roundedQ(
         `The correlation between two variables is ${m(`r = ${rv}`)}. What percent of the variation in ${m("y")} is accounted for by the linear model? Round to the nearest tenth of a percent.`,
         rv * rv * 100,
+        1,
+        "%",
       );
     },
   },

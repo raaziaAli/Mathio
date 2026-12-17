@@ -5,9 +5,14 @@ import type { QuestionTemplate } from "@/lib/questions/types";
 import { distinct, fiveNumber, list, mean, median, quartiles, round, sample, sd, sorted, sum, table, tx, variance } from "./data";
 
 /** Numeric answer rounded to `places`, accepting one unit of rounding difference in the last place. */
-function roundedQ(prompt: string, value: number, places = 1) {
+function roundedQ(prompt: string, value: number, places = 1, suffix = "") {
   const answer = round(value, places);
-  return numQ({ prompt, answer, tolerance: places === 0 ? 0.5 : 10 ** -places + 1e-9 });
+  return numQ({
+    prompt,
+    answer,
+    display: suffix ? `${answer}${suffix}` : undefined,
+    tolerance: places === 0 ? 0.5 : 10 ** -places + 1e-9,
+  });
 }
 
 // ───────────── Lesson 1: Data types ─────────────
@@ -349,6 +354,8 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
       return roundedQ(
         `The table shows ${h.ctx.what}. ${h.tex} What percent of the values are less than ${cut} ${h.ctx.unit}? Round to the nearest tenth of a percent.`,
         pct,
+        1,
+        "%",
       );
     },
   },
@@ -381,7 +388,7 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
         prompt: `A dot plot of the number of goals scored by a soccer team in each game is summarized in the table. ${table(
           [tx("Goals"), ...vals],
           [[tx("Number of games"), ...counts]],
-        )} In how many games did the team score more than ${vals[k]} goals?`,
+        )} In how many games did the team score more than ${vals[k]} ${vals[k] === 1 ? "goal" : "goals"}?`,
         answer: above,
       });
     },
@@ -461,6 +468,8 @@ const l2 = lessonTemplates("st.l2", "stats-displays", [
       return roundedQ(
         `The table shows ${h.ctx.what}. ${h.tex} What is the relative frequency of the ${m(h.labels[i])} bin, as a percent? Round to the nearest tenth.`,
         (h.counts[i] / sum(h.counts)) * 100,
+        1,
+        "%",
       );
     },
   },
@@ -820,7 +829,7 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
     type: "numeric",
     generate: (r) => {
       const core = distinct(r, 9, 20, 40);
-      const k = r.int(0, 2);
+      const k = r.pick([0, 1, 1, 2, 2]);
       const extra = Array.from({ length: k }, () => (r.next() < 0.5 ? r.int(70, 99) : r.int(0, 3)));
       const xs = r.shuffle([...core, ...extra]);
       const { q1, q3 } = quartiles(xs);
@@ -841,7 +850,15 @@ const l4 = lessonTemplates("st.l4", "stats-box-plots", [
       const b = fiveNumber(distinct(r, 11, 25, 70));
       return writtenQ({
         prompt: `Minutes of exercise per day for two groups of students. Group A: ${summaryText(a)}. Group B: ${summaryText(b)}. Compare the two groups using a measure of center and a measure of spread, in context.`,
-        model: `Group ${b.med > a.med ? "B" : "A"} exercises more on a typical day (median ${Math.max(a.med, b.med)} vs ${Math.min(a.med, b.med)} minutes). Group A has IQR ${a.q3 - a.q1} minutes and group B has IQR ${b.q3 - b.q1} minutes, so group ${b.q3 - b.q1 > a.q3 - a.q1 ? "B" : "A"} is more variable${b.q3 - b.q1 === a.q3 - a.q1 ? " (the IQRs are equal, so the spreads are similar)" : ""}.`,
+        model: `${
+          a.med === b.med
+            ? `Both groups have the same median, ${a.med} minutes, so a typical student in each group exercises about the same amount.`
+            : `Group ${b.med > a.med ? "B" : "A"} exercises more on a typical day (median ${Math.max(a.med, b.med)} vs ${Math.min(a.med, b.med)} minutes).`
+        } Group A has IQR ${a.q3 - a.q1} minutes and group B has IQR ${b.q3 - b.q1} minutes, so ${
+          a.q3 - a.q1 === b.q3 - b.q1
+            ? "the middle halves are equally spread out"
+            : `group ${b.q3 - b.q1 > a.q3 - a.q1 ? "B" : "A"}'s middle half is more spread out`
+        }.`,
         rubric: "1 point: compares medians correctly in context. 1 point: compares IQRs (or ranges) correctly in context.",
       });
     },

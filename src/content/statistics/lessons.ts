@@ -64,7 +64,7 @@ export const lessons: Lesson[] = [
         "Categorical. The numbers are labels; an average jersey number has no meaning.",
         "Answers vary.",
         "Exit 1: Yes. Different students sent different numbers of texts, so we need data from many students.",
-        "Exit 2: Grade level (as a count of years) and mile time. Grade level can be treated as categorical too; accept either with a reason.",
+        "Exit 2: Mile time. (Grade level is usually treated as categorical; accept quantitative with a sensible reason.)",
         "Exit 3: Categorical.",
       ],
     },
@@ -503,7 +503,7 @@ export const lessons: Lesson[] = [
       "Find the predicted height for an arm span of 170 cm. Then compute the **residual**: actual height − predicted height. What does its sign tell you?",
       "Three more people: (160, 160), (182, 179), (175, 177). Find each residual. Which person does the model fit worst?",
       "A residual plot puts \\(x\\) on the horizontal axis and the residual on the vertical axis. Sketch what a residual plot would look like if a line fits well, and what it would look like if the data were actually curved.",
-      "For a data set on the number of years a tree has grown and its height, the residuals in order of \\(x\\) are: 5, 1, −2, −4, −3, 0, 4, 7. Is a linear model appropriate? Explain.",
+      "For a data set on the number of years a tree has grown and its height, the residuals in order of \\(x\\) are: 5, 1, −2, −4, −4, −2, 1, 5. Is a linear model appropriate? Explain.",
       "For the arm span data, \\(r = 0.9\\). Compute \\(r^2\\) and complete the sentence: \"About ___% of the variation in height is accounted for by the linear model with arm span.\"",
     ],
     discuss: [
