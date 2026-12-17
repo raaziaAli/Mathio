@@ -1,7 +1,9 @@
+import katex from "katex";
 import { evaluate } from "mathjs";
 import { describe, expect, it } from "vitest";
 import { courses, questionTemplates } from "@/content";
 import { Rng } from "@/lib/questions/rng";
+import { splitMath } from "@/lib/richtext";
 import { geometry, geometryQuestions } from ".";
 
 const SEEDS = 200;
@@ -49,6 +51,16 @@ describe("geometry course", () => {
         const q = t.generate(new Rng(seed * 6007));
         const where = `${t.id} seed ${seed * 6007}`;
         if (q.figure) checkSvg(q.figure, where);
+
+        // Every auto-graded question has a worked solution, and every step renders.
+        if (q.type !== "written") expect(q.solution?.length, `${where}: missing solution`).toBeGreaterThan(0);
+        for (const step of q.solution ?? []) {
+          expect(step, where).not.toMatch(/NaN|undefined|Infinity|\+ -|- -/);
+          for (const part of splitMath(step)) {
+            if (part.kind === "text") expect(part.value, `${where}: unbalanced math in "${step}"`).not.toMatch(/\\\(|\\\)|\\\[|\\\]/);
+            else expect(() => katex.renderToString(part.value, { throwOnError: true }), `${where}: ${part.value}`).not.toThrow();
+          }
+        }
 
         // When the answer key gives x, every angle expression must be a real angle and every length positive.
         const xMatch = q.type === "numeric" && /Find \\\(x\\\)/.test(q.prompt) ? q.answer : q.answerDisplay.match(/x = (-?\d+)/)?.[1];

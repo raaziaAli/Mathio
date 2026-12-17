@@ -126,6 +126,7 @@ export default async function LessonPage(props: PageProps<"/courses/[course]/[le
             {samples.map((q, i) => (
               <li key={i}>
                 <RichText text={q.prompt} />
+                <Figure svg={q.figure} />
               </li>
             ))}
           </ol>

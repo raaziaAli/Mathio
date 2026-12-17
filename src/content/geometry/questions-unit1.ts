@@ -1,9 +1,10 @@
 import { lessonTemplates, mcQ, numQ, writtenQ } from "@/lib/questions/builders";
-import { lin, m, num } from "@/lib/questions/format";
+import { lin, m, num, paren } from "@/lib/questions/format";
+import { linearSteps } from "@/lib/questions/steps";
 import type { Rng } from "@/lib/questions/rng";
 import type { QuestionTemplate } from "@/lib/questions/types";
 import { gridFigure, intersectingLinesFigure, raysFigure, segmentFigure, transversalFigure, triangleFigure, zigzagFigure } from "./figures";
-import { angleExpr, pt, rootTex, solved, triangleFromAngles } from "./util";
+import { angleExpr, equalSteps, evalStep, pt, rootSteps, rootTex, solved, sumSteps, triangleFromAngles } from "./util";
 
 // ───────────── Lesson 1: Segments, midpoints and distance ─────────────
 
@@ -29,6 +30,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       while (p.v1 < 3 || p.v2 < 3) p = twoPieces(r);
       const total = p.v1 + p.v2;
       return numQ({
+        solution: sumSteps("Segment addition says the two pieces add to the whole, AB + BC = AC", p.a1, p.b1, p.a2, p.b2, total),
         prompt: `Point ${m("B")} is between ${m("A")} and ${m("C")}. ${m(`AB = ${lin(p.a1, p.b1)}`)}, ${m(`BC = ${lin(p.a2, p.b2)}`)} and ${m(`AC = ${total}`)}. Find ${m("x")}.`,
         answer: p.x,
         display: solved("Segment addition", `(${lin(p.a1, p.b1)}) + (${lin(p.a2, p.b2)}) = ${total}`, p.x),
@@ -45,6 +47,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       while (p.v1 < 3 || p.v2 < 3) p = twoPieces(r);
       const total = p.v1 + p.v2;
       return numQ({
+        solution: [...sumSteps("Segment addition: JK + KL = JL", p.a1, p.b1, p.a2, p.b2, total), evalStep("KL", p.a2, p.b2, p.x)],
         prompt: `Points ${m("J")}, ${m("K")} and ${m("L")} lie on a line in that order. ${m(`JK = ${lin(p.a1, p.b1)}`)}, ${m(`KL = ${lin(p.a2, p.b2)}`)} and ${m(`JL = ${total}`)}. Find ${m("KL")}.`,
         answer: p.v2,
         display: `${m(`x = ${p.x}`)}, so ${m(`KL = ${p.v2}`)}`,
@@ -66,6 +69,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       const bb = half - a * x;
       const d = half - ca * x;
       return numQ({
+        solution: [...equalSteps("A midpoint splits a segment into two equal parts (AM = MB)", a, bb, ca, d), evalStep("AM", a, bb, x), `The whole segment is twice one half: ${m(`AB = 2(${half}) = ${2 * half}`)}`],
         prompt: `${m("M")} is the midpoint of ${m("\\overline{AB}")}. ${m(`AM = ${lin(a, bb)}`)} and ${m(`MB = ${lin(ca, d)}`)}. Find ${m("AB")}.`,
         answer: 2 * half,
         display: `${m(`x = ${x}`)}, ${m(`AM = MB = ${half}`)}, so ${m(`AB = ${2 * half}`)}`,
@@ -84,6 +88,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       const y2 = r.nonzero(-9, 9, [y1]);
       const h = (n: number) => num(n / 2);
       return mcQ(r, {
+        solution: [`Average the x-coordinates: ${m(`\\frac{${x1} + ${paren(x2)}}{2} = ${h(x1 + x2)}`)}`, `Average the y-coordinates: ${m(`\\frac{${y1} + ${paren(y2)}}{2} = ${h(y1 + y2)}`)}`, `The midpoint is ${pt(h(x1 + x2), h(y1 + y2))}.`],
         prompt: `Find the midpoint of the segment with endpoints ${pt(x1, y1)} and ${pt(x2, y2)}.`,
         correct: pt(h(x1 + x2), h(y1 + y2)),
         explain: "average the x-coordinates and average the y-coordinates",
@@ -101,6 +106,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       const mx = r.int(-6, 6);
       const my = r.nonzero(-6, 6, [ay]);
       return mcQ(r, {
+        solution: [`The midpoint is halfway, so ${m("B")} is as far past ${m("M")} as ${m("M")} is past ${m("A")}.`, `x: ${m("A")} to ${m("M")} changes by ${m(`${mx} - ${paren(ax)} = ${mx - ax}`)}, so ${m(`x_B = ${mx} + ${paren(mx - ax)} = ${2 * mx - ax}`)}`, `y: ${m("A")} to ${m("M")} changes by ${m(`${my} - ${paren(ay)} = ${my - ay}`)}, so ${m(`y_B = ${my} + ${paren(my - ay)} = ${2 * my - ay}`)}`, `Check: the midpoint of ${pt(ax, ay)} and ${pt(2 * mx - ax, 2 * my - ay)} is ${pt(mx, my)}.`],
         prompt: `${m("M")}${pt(mx, my)} is the midpoint of ${m("\\overline{AB}")}, and ${m("A")} is at ${pt(ax, ay)}. Find the coordinates of ${m("B")}.`,
         correct: pt(2 * mx - ax, 2 * my - ay),
         explain: `B is as far past M as M is past A: ${m(`(2(${mx}) - ${ax < 0 ? `(${ax})` : ax}, 2(${my}) - ${ay < 0 ? `(${ay})` : ay})`)}`,
@@ -116,6 +122,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       const a = r.int(-15, 5);
       const b = r.int(a + 3, 20);
       return numQ({
+        solution: [`The midpoint is the average of the endpoints: ${m(`\\frac{${a} + ${paren(b)}}{2} = \\frac{${a + b}}{2} = ${num((a + b) / 2)}`)}`, `Check: ${m(num((a + b) / 2))} is ${m(num((b - a) / 2))} units from each endpoint.`],
         prompt: `On a number line, point ${m("P")} is at ${m(a)} and point ${m("Q")} is at ${m(b)}. What is the coordinate of the midpoint of ${m("\\overline{PQ}")}?`,
         answer: num((a + b) / 2),
         display: `Average the coordinates: ${m(`\\frac{${a} + ${b < 0 ? `(${b})` : b}}{2} = ${num((a + b) / 2)}`)}`,
@@ -134,6 +141,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       const A: [number, number] = horiz ? [p, c] : [c, p];
       const B: [number, number] = horiz ? [q, c] : [c, q];
       return numQ({
+        solution: [`The points have the same ${horiz ? "y" : "x"}-coordinate, so the segment is ${horiz ? "horizontal" : "vertical"}.`, `Subtract the other coordinates: ${m(`${q} - ${paren(p)} = ${q - p}`)}`],
         prompt: `Find the distance between ${m("A")}${pt(A[0], A[1])} and ${m("B")}${pt(B[0], B[1])}.`,
         answer: q - p,
         display: `Count along the grid line: ${m(`${q} - ${p < 0 ? `(${p})` : p} = ${q - p}`)}`,
@@ -161,6 +169,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       const x2 = x1 + r.sign() * a;
       const y2 = y1 + r.sign() * b;
       return numQ({
+        solution: [`Horizontal change: ${m(`|${x2} - ${paren(x1)}| = ${a}`)}. Vertical change: ${m(`|${y2} - ${paren(y1)}| = ${b}`)}`, `These are the legs of a right triangle, so ${m(`d = \\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a + b * b}} = ${c}`)}`],
         prompt: `Find the distance between ${pt(x1, y1)} and ${pt(x2, y2)}.`,
         answer: c,
         display: `${m(`\\sqrt{${a}^2 + ${b}^2} = \\sqrt{${a * a + b * b}} = ${c}`)}`,
@@ -184,6 +193,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       const y2 = y1 + r.sign() * dy;
       const d = Math.round(Math.hypot(dx, dy) * 10) / 10;
       return numQ({
+        solution: [`Horizontal change: ${m(dx)}. Vertical change: ${m(dy)}`, `${m(`d = \\sqrt{${dx}^2 + ${dy}^2} = \\sqrt{${dx * dx + dy * dy}} \\approx ${Math.hypot(dx, dy).toFixed(3)}`)}`, `Round to the nearest tenth: ${m(d.toFixed(1))}`],
         prompt: `Find the distance between ${pt(x1, y1)} and ${pt(x2, y2)}. Round to the nearest tenth.`,
         answer: d.toFixed(1),
         display: `${m(`\\sqrt{${dx * dx + dy * dy}} \\approx ${d.toFixed(1)}`)}`,
@@ -208,6 +218,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       const y2 = y1 + r.sign() * dy;
       const n = dx * dx + dy * dy;
       return mcQ(r, {
+        solution: [`Horizontal change: ${m(dx)}. Vertical change: ${m(dy)}`, `${m(`d = \\sqrt{${dx}^2 + ${dy}^2} = \\sqrt{${n}}`)}`, ...rootSteps(n)],
         prompt: `Find the exact distance between ${pt(x1, y1)} and ${pt(x2, y2)}. Write it in simplest radical form.`,
         correct: m(rootTex(n)),
         explain: m(`\\sqrt{${dx}^2 + ${dy}^2} = \\sqrt{${n}}${rootTex(n) === `\\sqrt{${n}}` ? "" : ` = ${rootTex(n)}`}`),
@@ -232,6 +243,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       const B: [number, number] = [x0 + a, y0];
       const C: [number, number] = [x0, y0 + b];
       return numQ({
+        solution: [`${m("\\overline{AB}")} is horizontal: ${m(`AB = ${a}`)}. ${m("\\overline{AC}")} is vertical: ${m(`AC = ${b}`)}`, `${m("\\overline{BC}")} is the hypotenuse of a right triangle: ${m(`BC = \\sqrt{${a}^2 + ${b}^2} = ${c}`)}`, `Perimeter: ${m(`${a} + ${b} + ${c} = ${a + b + c}`)}`],
         prompt: `Find the perimeter of triangle ${m("ABC")} with ${m("A")}${pt(...A)}, ${m("B")}${pt(...B)} and ${m("C")}${pt(...C)}.`,
         answer: a + b + c,
         display: `${m(`${a} + ${b} + ${c} = ${a + b + c}`)}`,
@@ -252,6 +264,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       const by = ay + parts * r.int(1, 3);
       const at = (t: number) => pt(num(ax + (bx - ax) * t), num(ay + (by - ay) * t));
       return mcQ(r, {
+        solution: [`${m(`AP : PB = 1 : ${k}`)} cuts the segment into ${m(parts)} equal parts, and ${m("P")} is after the first one: ${m(`\\tfrac{1}{${parts}}`)} of the way from ${m("A")}.`, `The change from ${m("A")} to ${m("B")} is ${m(`(${bx - ax}, ${by - ay})`)}; ${m(`\\tfrac{1}{${parts}}`)} of it is ${m(`(${num((bx - ax) / parts)}, ${num((by - ay) / parts)})`)}`, `Add it to ${m("A")}: ${at(1 / parts)}`],
         prompt: `Point ${m("P")} is on ${m("\\overline{AB}")} with ${m("A")}${pt(ax, ay)} and ${m("B")}${pt(bx, by)}, so that ${m(`AP : PB = 1 : ${k}`)}. Find the coordinates of ${m("P")}.`,
         correct: at(1 / parts),
         explain: `${m("P")} is ${m(`\\tfrac{1}{${parts}}`)} of the way from ${m("A")} to ${m("B")}`,
@@ -323,7 +336,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
     type: "numeric",
     generate: (r) => {
       const a = r.int(5, 85);
-      return numQ({ prompt: `Find the measure of the complement of a ${m(`${a}^\\circ`)} angle.`, answer: 90 - a, display: m(`${90 - a}^\\circ`) });
+      return numQ({ prompt: `Find the measure of the complement of a ${m(`${a}^\\circ`)} angle.`, answer: 90 - a, display: m(`${90 - a}^\\circ`), solution: [`Complementary angles add to 90°.`, m(`90 - ${a} = ${90 - a}^\\circ`)] });
     },
   },
   {
@@ -332,7 +345,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
     type: "numeric",
     generate: (r) => {
       const a = r.int(5, 175);
-      return numQ({ prompt: `Find the measure of the supplement of a ${m(`${a}^\\circ`)} angle.`, answer: 180 - a, display: m(`${180 - a}^\\circ`) });
+      return numQ({ prompt: `Find the measure of the supplement of a ${m(`${a}^\\circ`)} angle.`, answer: 180 - a, display: m(`${180 - a}^\\circ`), solution: [`Supplementary angles add to 180°.`, m(`180 - ${a} = ${180 - a}^\\circ`)] });
     },
   },
   {
@@ -346,6 +359,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       const L1 = angleExpr(e.a, e.b);
       const L2 = angleExpr(e.c, e.d);
       return numQ({
+        solution: equalSteps("Vertical angles are congruent", e.a, e.b, e.c, e.d),
         prompt: `Two lines intersect. A pair of vertical angles measure ${m(L1)} and ${m(L2)}. Find ${m("x")}.`,
         answer: x,
         display: solved("Vertical angles are congruent", `${lin(e.a, e.b)} = ${lin(e.c, e.d)}`, x),
@@ -361,6 +375,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       const x = r.int(4, 20);
       const s = sumExprs(r, 180, x);
       return numQ({
+        solution: [...sumSteps("The angles of a linear pair add to 180°", s.a, s.b, s.c, s.d, 180), evalStep("\\text{first angle}", s.a, s.b, x, true)],
         prompt: `Two angles form a linear pair. One measures ${m(angleExpr(s.a, s.b))} and the other measures ${m(angleExpr(s.c, s.d))}. Find the measure of the first angle.`,
         answer: s.v1,
         display: `${m(`x = ${x}`)}, so the angle is ${m(`${s.v1}^\\circ`)}`,
@@ -377,6 +392,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       const total = r.int(9, 16) * 10;
       const s = sumExprs(r, total, x);
       return numQ({
+        solution: [...sumSteps("Angle addition: m∠ABD + m∠DBC = m∠ABC", s.a, s.b, s.c, s.d, total), evalStep("m\\angle ABD", s.a, s.b, x, true)],
         prompt: `Point ${m("D")} is in the interior of ${m("\\angle ABC")}. ${m(`m\\angle ABD = ${angleExpr(s.a, s.b)}`)}, ${m(`m\\angle DBC = ${angleExpr(s.c, s.d)}`)} and ${m(`m\\angle ABC = ${total}^\\circ`)}. Find ${m("m\\angle ABD")}.`,
         answer: s.v1,
         display: `${m(`x = ${x}`)}, so ${m(`m\\angle ABD = ${s.v1}^\\circ`)}`,
@@ -393,6 +409,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       const x = r.int(3, 14);
       const e = equalExprs(r, half, x);
       return numQ({
+        solution: [...equalSteps("A bisector splits the angle into two congruent angles", e.a, e.b, e.c, e.d), evalStep("m\\angle ABD", e.a, e.b, x, true), `The whole angle is twice that: ${m(`m\\angle ABC = 2(${half}) = ${2 * half}^\\circ`)}`],
         prompt: `${m("\\overrightarrow{BD}")} bisects ${m("\\angle ABC")}. ${m(`m\\angle ABD = ${angleExpr(e.a, e.b)}`)} and ${m(`m\\angle DBC = ${angleExpr(e.c, e.d)}`)}. Find ${m("m\\angle ABC")}.`,
         answer: 2 * half,
         display: `${m(`x = ${x}`)}, each half is ${m(`${half}^\\circ`)}, so ${m(`m\\angle ABC = ${2 * half}^\\circ`)}`,
@@ -409,6 +426,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       const vertical = r.next() < 0.5;
       const j = vertical ? ((i + 1) % 4) + 1 : (i % 4) + 1;
       return mcQ(r, {
+        solution: vertical ? ["Vertical angles are the two angles across from each other where two lines cross.", `${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} are across from each other, so they are vertical angles (and congruent).`] : ["A linear pair is two angles side by side whose outer sides form a straight line.", `${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} share a side and together make a straight line, so they form a linear pair (and add to 180°).`],
         prompt: `Two lines intersect as shown. How are ${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} related?`,
         correct: vertical ? "They are vertical angles." : "They form a linear pair.",
         explain: vertical ? "they are opposite each other where the lines cross" : "they are next to each other and their outer sides form a line",
@@ -427,6 +445,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       const x = r.int(3, 12);
       const s = sumExprs(r, 90, x);
       return numQ({
+        solution: [...sumSteps("Complementary angles add to 90°", s.a, s.b, s.c, s.d, 90), evalStep("\\text{first}", s.a, s.b, x, true), evalStep("\\text{second}", s.c, s.d, x, true), `The larger angle is ${m(`${Math.max(s.v1, s.v2)}^\\circ`)}.`],
         prompt: `Two angles are complementary. They measure ${m(angleExpr(s.a, s.b))} and ${m(angleExpr(s.c, s.d))}. Find the measure of the larger angle.`,
         answer: Math.max(s.v1, s.v2),
         display: `${m(`x = ${x}`)}; the angles are ${m(`${s.v1}^\\circ`)} and ${m(`${s.v2}^\\circ`)}`,
@@ -441,6 +460,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       const k = r.pick([3, 4, 6, 7, 10]);
       const x = (90 * k - 180) / (k - 1);
       return numQ({
+        solution: [`Call the angle ${m("x")}. Its complement is ${m("90 - x")} and its supplement is ${m("180 - x")}.`, `Write the sentence as an equation: ${m(`180 - x = ${k}(90 - x)`)}`, `Distribute: ${m(`180 - x = ${90 * k} - ${k}x`)}`, `Add ${m(`${k}x`)} and subtract 180 on both sides: ${m(`${k - 1}x = ${90 * k - 180}`)}`, `Divide by ${m(k - 1)}: ${m(`x = ${x}^\\circ`)}`, `Check: complement ${m(90 - x)}, supplement ${m(180 - x)}, and ${m(`${k} \\cdot ${90 - x} = ${180 - x}`)}.`],
         prompt: `The supplement of an angle is ${k} times its complement. Find the measure of the angle.`,
         answer: x,
         display: `${m(`180 - x = ${k}(90 - x)`)}, so ${m(`x = ${x}^\\circ`)}`,
@@ -456,6 +476,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       const a = kind === "acute" ? r.int(5, 85) : kind === "right" ? 90 : kind === "obtuse" ? r.int(95, 175) : 180;
       const names = { acute: "acute", right: "right", obtuse: "obtuse", straight: "straight" };
       return mcQ(r, {
+        solution: ["Acute: less than 90°. Right: exactly 90°. Obtuse: between 90° and 180°. Straight: exactly 180°.", `${m(`${a}^\\circ`)} is ${names[kind]}.`],
         prompt: `How do you classify an angle that measures ${m(`${a}^\\circ`)}?`,
         correct: names[kind],
         wrong: Object.values(names).filter((n) => n !== names[kind]),
@@ -470,6 +491,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       const x = r.int(3, 12);
       const s = sumExprs(r, 90, x);
       return numQ({
+        solution: sumSteps("The two angles fill the right angle, so they add to 90°", s.a, s.b, s.c, s.d, 90),
         prompt: `${m("\\angle PQR")} is a right angle, and ${m("S")} is in its interior. ${m(`m\\angle PQS = ${angleExpr(s.a, s.b)}`)} and ${m(`m\\angle SQR = ${angleExpr(s.c, s.d)}`)}. Find ${m("x")}.`,
         answer: x,
         display: solved("The two angles make up the right angle", `(${lin(s.a, s.b)}) + (${lin(s.c, s.d)}) = 90`, x),
@@ -526,6 +548,13 @@ const PAIRS: Record<Rel, Array<[number, number]>> = {
     [6, 7],
   ],
 };
+const REL_DEF: Record<Rel, string> = {
+  corresponding: "Corresponding angles are in the same position at each intersection (for example, both above the line and to the right of the transversal).",
+  "alternate interior": "Alternate interior angles are between the two lines, on opposite sides of the transversal.",
+  "alternate exterior": "Alternate exterior angles are outside the two lines, on opposite sides of the transversal.",
+  "same-side interior": "Same-side interior angles are between the two lines, on the same side of the transversal.",
+  vertical: "Vertical angles are across from each other at the same intersection.",
+};
 const REL_TEXT: Record<Rel, string> = {
   corresponding: "corresponding angles",
   "alternate interior": "alternate interior angles",
@@ -548,6 +577,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       const [i, j] = ordered(r.pick(PAIRS[rel]), r);
       const others = (Object.keys(REL_TEXT) as Rel[]).filter((k) => k !== rel).map((k) => REL_TEXT[k]);
       return mcQ(r, {
+        solution: [REL_DEF[rel], `${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} fit this description, so they are ${REL_TEXT[rel]}.`],
         prompt: `Lines ${m("m")} and ${m("n")} are cut by transversal ${m("t")}. How are ${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} related?`,
         correct: REL_TEXT[rel],
         wrong: r.shuffle(others),
@@ -566,6 +596,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       const vi = sizeOf(i, theta);
       const vj = sizeOf(j, theta);
       return numQ({
+        solution: [`With parallel lines, all eight angles come in just two sizes: four acute angles that are equal, and four obtuse angles that are equal. An acute and an obtuse angle add to 180°.`, vi === vj ? `${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} are the same size (both ${vi < 90 ? "acute" : "obtuse"}), so ${m(`m\\angle ${j} = ${vj}^\\circ`)}.` : `One of ${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} is acute and the other is obtuse, so they are supplementary: ${m(`m\\angle ${j} = 180 - ${vi} = ${vj}^\\circ`)}.`],
         prompt: `${m("m \\parallel n")}. If ${m(`m\\angle ${i} = ${vi}^\\circ`)}, find ${m(`m\\angle ${j}`)}.`,
         answer: vj,
         display: m(`${vj}^\\circ`),
@@ -584,6 +615,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       const x = r.int(3, 16);
       const e = equalExprs(r, v, x);
       return numQ({
+        solution: equalSteps(`${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} are corresponding angles, which are congruent when lines are parallel`, e.a, e.b, e.c, e.d),
         prompt: `${m("m \\parallel n")}. ${m(`m\\angle ${i} = ${angleExpr(e.a, e.b)}`)} and ${m(`m\\angle ${j} = ${angleExpr(e.c, e.d)}`)}. Find ${m("x")}.`,
         answer: x,
         display: solved("Corresponding angles are congruent", `${lin(e.a, e.b)} = ${lin(e.c, e.d)}`, x),
@@ -602,6 +634,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       const x = r.int(3, 16);
       const e = equalExprs(r, v, x);
       return numQ({
+        solution: [...equalSteps(`${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} are alternate interior angles, which are congruent when lines are parallel`, e.a, e.b, e.c, e.d), evalStep(`m\\angle ${i}`, e.a, e.b, x, true)],
         prompt: `${m("m \\parallel n")}. ${m(`m\\angle ${i} = ${angleExpr(e.a, e.b)}`)} and ${m(`m\\angle ${j} = ${angleExpr(e.c, e.d)}`)}. Find ${m(`m\\angle ${i}`)}.`,
         answer: v,
         display: `${m(`x = ${x}`)}, so ${m(`m\\angle ${i} = ${v}^\\circ`)}`,
@@ -623,6 +656,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       const b = vi - a * x;
       const d = 180 - vi - c * x;
       return numQ({
+        solution: sumSteps(`${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} are same-side interior angles, which add to 180° when lines are parallel`, a, b, c, d, 180),
         prompt: `${m("m \\parallel n")}. ${m(`m\\angle ${i} = ${angleExpr(a, b)}`)} and ${m(`m\\angle ${j} = ${angleExpr(c, d)}`)}. Find ${m("x")}.`,
         answer: x,
         display: solved("Same-side interior angles are supplementary", `(${lin(a, b)}) + (${lin(c, d)}) = 180`, x),
@@ -641,6 +675,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       const x = r.int(3, 16);
       const e = equalExprs(r, v, x);
       return numQ({
+        solution: equalSteps(`${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} are alternate exterior angles, which are congruent when lines are parallel`, e.a, e.b, e.c, e.d),
         prompt: `${m("m \\parallel n")}. ${m(`m\\angle ${i} = ${angleExpr(e.a, e.b)}`)} and ${m(`m\\angle ${j} = ${angleExpr(e.c, e.d)}`)}. Find ${m("x")}.`,
         answer: x,
         display: solved("Alternate exterior angles are congruent", `${lin(e.a, e.b)} = ${lin(e.c, e.d)}`, x),
@@ -665,6 +700,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       const no = supp ? `No, because the ${word} are not supplementary.` : `No, because the ${word} are not congruent.`;
       const yesWrong = supp ? `Yes, because the ${word} are congruent.` : `Yes, because the ${word} are supplementary.`;
       return mcQ(r, {
+        solution: [supp ? "Lines are parallel exactly when same-side interior angles are supplementary (add to 180°)." : `Lines are parallel exactly when ${word} are congruent.`, supp ? `${m(`${a} + ${b} = ${a + b}`)}, which ${parallel ? "is" : "is not"} 180.` : `${m(`${a}^\\circ`)} and ${m(`${b}^\\circ`)} ${parallel ? "are" : "are not"} equal.`, parallel ? "So the lines are parallel." : "So the lines are not parallel."],
         prompt: `Lines ${m("\\ell")} and ${m("k")} are cut by a transversal. ${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} are ${word}, with ${m(`m\\angle ${i} = ${a}^\\circ`)} and ${m(`m\\angle ${j} = ${b}^\\circ`)}. Are lines ${m("\\ell")} and ${m("k")} parallel?`,
         correct: parallel ? yes : no,
         wrong: parallel ? [no, yesWrong, "There is not enough information to decide."] : [yes, yesWrong, "There is not enough information to decide."],
@@ -680,6 +716,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       const [i, j] = ordered(r.pick(PAIRS[rel]), r);
       const wrong = [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => n !== i && n !== j);
       return mcQ(r, {
+        solution: [REL_DEF[rel], `The angle that fits with ${m(`\\angle ${i}`)} is ${m(`\\angle ${j}`)}.`],
         prompt: `Which angle and ${m(`\\angle ${i}`)} are ${REL_TEXT[rel]}?`,
         correct: m(`\\angle ${j}`),
         wrong: r.shuffle(wrong).map((n) => m(`\\angle ${n}`)),
@@ -695,6 +732,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       const a = r.int(25, 60);
       const b = r.int(25, 60);
       return numQ({
+        solution: [`Draw a third line through the bend, parallel to ${m("m")} and ${m("n")}. It splits ${m("x")} into two parts.`, `The top part and the ${m(`${a}^\\circ`)} angle are alternate interior angles, so the top part is ${m(`${a}^\\circ`)}.`, `The bottom part and the ${m(`${b}^\\circ`)} angle are alternate interior angles, so the bottom part is ${m(`${b}^\\circ`)}.`, `${m(`x = ${a} + ${b} = ${a + b}`)}`],
         prompt: `Lines ${m("m")} and ${m("n")} are parallel. A path bends at a point between them, making a ${m(`${a}^\\circ`)} angle with ${m("m")} and a ${m(`${b}^\\circ`)} angle with ${m("n")}, as shown. Find ${m("x")}.`,
         answer: a + b,
         display: `Draw a third parallel line through the bend: ${m(`x = ${a} + ${b} = ${a + b}`)}`,
@@ -716,6 +754,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       const a = r.int(2, 6);
       const c = r.int(1, 5);
       return numQ({
+        solution: [`One of these angles is acute and the other obtuse, so they are supplementary (they add to 180°).`, ...sumSteps("Set up the equation", a, vi - a * x, c, vj - c * x, 180), evalStep(`m\\angle ${j}`, c, vj - c * x, x, true)],
         prompt: `${m("m \\parallel n")}. ${m(`m\\angle ${i} = ${angleExpr(a, vi - a * x)}`)} and ${m(`m\\angle ${j} = ${angleExpr(c, vj - c * x)}`)}. Find ${m(`m\\angle ${j}`)}.`,
         answer: vj,
         display: `The angles are supplementary, so ${m(`x = ${x}`)} and ${m(`m\\angle ${j} = ${vj}^\\circ`)}`,
@@ -738,6 +777,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       const correct = pairOf(A, B);
       const wrong = [pairOf(A, A), pairOf(B, B), pairOf(A, A), pairOf(B, B), pairOf(B, B)];
       return mcQ(r, {
+        solution: ["With parallel lines the eight angles come in two sizes: four acute ones that are all equal and four obtuse ones that are all equal.", "Two angles must be supplementary when one is acute and the other is obtuse. Two angles of the same size are not supplementary unless they are right angles.", `${correct} are one acute and one obtuse angle.`],
         prompt: `${m("m \\parallel n")}, and none of the angles is a right angle. Which pair of angles must be supplementary?`,
         correct,
         wrong,
@@ -773,6 +813,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       const b = r.int(20, 155 - a);
       const c = 180 - a - b;
       return numQ({
+        solution: [`The angles of a triangle add to 180°.`, `${m(`m\\angle C = 180 - ${a} - ${b} = ${c}^\\circ`)}`],
         prompt: `In ${m("\\triangle ABC")}, ${m(`m\\angle A = ${a}^\\circ`)} and ${m(`m\\angle B = ${b}^\\circ`)}. Find ${m("m\\angle C")}.`,
         answer: c,
         display: m(`180 - ${a} - ${b} = ${c}^\\circ`),
@@ -795,6 +836,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       } while (!Number.isInteger(x) || x + c <= 5);
       const angles = [x, k * x, x + c];
       return numQ({
+        solution: [`The angles add to 180°: ${m(`x + ${k}x + (${lin(1, c)}) = 180`)}`, `Combine like terms: ${m(`${lin(k + 2, c)} = 180`)}`, ...linearSteps(k + 2, c, 0, 180), `The angles are ${angles.map((v) => m(`${v}^\\circ`)).join(", ")}; the largest is ${m(`${Math.max(...angles)}^\\circ`)}.`],
         prompt: `The angles of a triangle measure ${m("x^\\circ")}, ${m(`${k}x^\\circ`)} and ${m(angleExpr(1, c))}. Find the measure of the largest angle.`,
         answer: Math.max(...angles),
         display: `${m(`x = ${x}`)}; the angles are ${angles.map((v) => m(`${v}^\\circ`)).join(", ")}`,
@@ -809,6 +851,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       const a = r.int(25, 80);
       const b = r.int(25, 80);
       return numQ({
+        solution: [`An exterior angle equals the sum of the two remote interior angles (the two angles not next to it).`, `${m(`${a} + ${b} = ${a + b}^\\circ`)}`, `Check: ${m(`m\\angle C = ${180 - a - b}^\\circ`)}, and ${m(`180 - ${180 - a - b} = ${a + b}`)}.`],
         prompt: `In ${m("\\triangle ABC")}, ${m(`m\\angle A = ${a}^\\circ`)} and ${m(`m\\angle B = ${b}^\\circ`)}. Side ${m("\\overline{AC}")} is extended past ${m("C")}. Find the measure of the exterior angle at ${m("C")}.`,
         answer: a + b,
         display: m(`${a} + ${b} = ${a + b}^\\circ`),
@@ -828,6 +871,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       const p = r.int(2, 6);
       const q = r.nonzero(1, 5, [p]); // p = q would make the equation an identity
       return numQ({
+        solution: [`Exterior angle theorem: the exterior angle at ${m("C")} equals ${m("m\\angle A + m\\angle B")}.`, `${m(`${a} + (${lin(q, b - q * x)}) = ${lin(p, ext - p * x)}`)}`, `Combine the numbers on the left: ${m(`${lin(q, a + b - q * x)} = ${lin(p, ext - p * x)}`)}`, ...linearSteps(q, a + b - q * x, p, ext - p * x)],
         prompt: `In ${m("\\triangle ABC")}, ${m(`m\\angle A = ${a}^\\circ`)}, ${m(`m\\angle B = ${angleExpr(q, b - q * x)}`)}, and the exterior angle at ${m("C")} measures ${m(angleExpr(p, ext - p * x))}. Find ${m("x")}.`,
         answer: x,
         display: `${m(`${a} + (${lin(q, b - q * x)}) = ${lin(p, ext - p * x)}`)}, so ${m(`x = ${x}`)}`,
@@ -857,6 +901,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
         } while (180 - a - b >= 90 || 180 - a - b <= 0 || (a === 60 && b === 60));
       }
       return mcQ(r, {
+        solution: [`The third angle is ${m(`180 - ${a} - ${b} = ${180 - a - b}^\\circ`)}.`, kind === "equiangular" ? "All three angles are 60°, so the triangle is equiangular (and acute)." : kind === "right" ? "One angle is exactly 90°, so the triangle is right." : kind === "obtuse" ? "One angle is greater than 90°, so the triangle is obtuse." : "All three angles are less than 90°, so the triangle is acute."],
         prompt: `Two angles of a triangle measure ${m(`${a}^\\circ`)} and ${m(`${b}^\\circ`)}. Classify the triangle by its angles.`,
         correct: kind,
         // An equiangular triangle is also acute, so "acute" is never offered against it.
@@ -879,6 +924,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
         sides = r.shuffle([s, t, r.nonzero(t - s + 1, s + t - 1, [s, t])]);
       }
       return mcQ(r, {
+        solution: ["Scalene: no sides equal. Isosceles: at least two sides equal. Equilateral: all three sides equal.", kind === "equilateral" ? "All three sides are equal, so it is equilateral." : kind === "isosceles" ? "Exactly two sides are equal, so it is isosceles." : "No two sides are equal, so it is scalene."],
         prompt: `A triangle has sides of length ${sides.map((v) => m(v)).join(", ")}. Classify the triangle by its sides.`,
         correct: kind,
         // An equilateral triangle is also isosceles, so "isosceles" is never offered against it.
@@ -894,6 +940,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       const x = r.int(3, 12);
       const s = sumExprs(r, 90, x);
       return numQ({
+        solution: sumSteps("The right angle uses 90° of the 180°, so the two acute angles add to 90°", s.a, s.b, s.c, s.d, 90),
         prompt: `The two acute angles of a right triangle measure ${m(angleExpr(s.a, s.b))} and ${m(angleExpr(s.c, s.d))}. Find ${m("x")}.`,
         answer: x,
         display: solved("The acute angles of a right triangle are complementary", `(${lin(s.a, s.b)}) + (${lin(s.c, s.d)}) = 90`, x),
@@ -912,6 +959,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       } while (180 % (ratio[0] + ratio[1] + ratio[2]) !== 0 || new Set(ratio).size < 2);
       const k = 180 / (ratio[0] + ratio[1] + ratio[2]);
       return numQ({
+        solution: [`Write the angles as ${ratio.map((v) => m(`${v}x`)).join(", ")}.`, `They add to 180°: ${m(`${ratio[0] + ratio[1] + ratio[2]}x = 180`)}, so ${m(`x = ${k}`)}.`, `The angles are ${ratio.map((v) => m(`${v * k}^\\circ`)).join(", ")}; the largest is ${m(`${Math.max(...ratio) * k}^\\circ`)}.`],
         prompt: `The angles of a triangle are in the ratio ${m(ratio.join(" : "))}. Find the measure of the largest angle.`,
         answer: Math.max(...ratio) * k,
         display: `${m(`${ratio.join("x + ")}x = 180`)} gives ${m(`x = ${k}`)}; largest angle ${m(`${Math.max(...ratio) * k}^\\circ`)}`,
@@ -929,6 +977,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       const c = ok ? 180 - a - b : 180 - a - b + r.pick([-15, -10, -5, 5, 10, 15]);
       const sum = a + b + c;
       return mcQ(r, {
+        solution: ["The three angles of every triangle add to exactly 180°.", `${m(`${a} + ${b} + ${c} = ${sum}`)}`, ok ? "The sum is 180°, so these angles can form a triangle." : `The sum is ${sum}°, not 180°, so no triangle has these angles.`],
         prompt: `Can a triangle have angles measuring ${m(`${a}^\\circ`)}, ${m(`${b}^\\circ`)} and ${m(`${c}^\\circ`)}?`,
         correct: ok ? "Yes, because the angles add to 180°." : `No, because the angles add to ${sum}°, not 180°.`,
         wrong: ok
@@ -945,6 +994,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       const e1 = r.int(100, 150);
       const e2 = r.int(100, 150);
       return numQ({
+        solution: ["At each vertex, the interior and exterior angles form a linear pair, so the three pairs add to 3 × 180° = 540°.", "The interior angles use 180° of that, so the three exterior angles add to 360°.", `${m(`360 - ${e1} - ${e2} = ${360 - e1 - e2}^\\circ`)}`],
         prompt: `A triangle has one exterior angle at each vertex. Two of them measure ${m(`${e1}^\\circ`)} and ${m(`${e2}^\\circ`)}. Find the measure of the third exterior angle.`,
         answer: 360 - e1 - e2,
         display: `The exterior angles add to ${m("360^\\circ")}: ${m(`360 - ${e1} - ${e2} = ${360 - e1 - e2}^\\circ`)}`,
@@ -959,6 +1009,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       const a = r.int(30, 70);
       const b = r.int(30, 80);
       return numQ({
+        solution: [`The exterior angle at ${m("C")} equals ${m("m\\angle A + m\\angle B")}.`, `${m(`${a} + m\\angle B = ${a + b}`)}, so ${m(`m\\angle B = ${a + b} - ${a} = ${b}^\\circ`)}`],
         prompt: `In ${m("\\triangle ABC")}, ${m(`m\\angle A = ${a}^\\circ`)}, and the exterior angle at ${m("C")} measures ${m(`${a + b}^\\circ`)}. Find ${m("m\\angle B")}.`,
         answer: b,
         display: m(`${a + b} - ${a} = ${b}^\\circ`),

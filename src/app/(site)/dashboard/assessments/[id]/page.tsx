@@ -14,6 +14,7 @@ import {
   swapItem,
 } from "@/app/actions/assessments";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { Figure } from "@/components/Figure";
 import { QuestionView } from "@/components/QuestionView";
 import { RichText } from "@/components/RichText";
 import { courses, getTemplate, lessonOfTemplate, templatesForLesson } from "@/content";
@@ -249,6 +250,7 @@ export default async function Builder(props: PageProps<"/dashboard/assessments/[
                     <p className="mt-2 text-sm text-muted">
                       <RichText text={sample.prompt} />
                     </p>
+                    <Figure svg={sample.figure} className="max-w-[16rem]" />
                   </li>
                 );
               })}

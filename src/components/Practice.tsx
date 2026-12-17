@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { checkPracticeAnswer, nextPracticeQuestion, type PracticeQuestion, type PracticeResult } from "@/app/actions/practice";
+import { Figure } from "./Figure";
 import { RichText } from "./RichText";
 
 const GOAL = 5;
@@ -107,6 +108,7 @@ export function Practice({ lesson, lessonUrl, first }: { lesson: string; lessonU
         <p className="text-xs font-semibold uppercase tracking-wider text-brand">{q.skill}</p>
         <div className="mt-2 text-lg">
           <RichText text={q.prompt} />
+          <Figure svg={q.figure} />
         </div>
         <form
           className="mt-4"
