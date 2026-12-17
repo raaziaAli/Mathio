@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ne } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { getDb, schema } from "@/db";
 import type { AssessmentKind, ManualGrade } from "@/db/schema";
@@ -7,7 +7,7 @@ import { newSeed } from "./questions/rng";
 import type { AssessmentItem } from "./questions/types";
 import { newShareCode } from "./share-code";
 
-const { assessments, classes, submissions } = schema;
+const { assessments, classes, departments, submissions, teachers } = schema;
 
 // ── Classes ──
 
@@ -96,6 +96,9 @@ export async function updateAssessment(
     classId: string | null;
     isOpen: boolean;
     showScore: boolean;
+    showAnswers: boolean;
+    uniquePerStudent: boolean;
+    sharedWithDepartment: boolean;
   }>,
 ) {
   const db = await getDb();
@@ -183,4 +186,105 @@ export async function setManualGrade(
   else delete manualGrades[String(index)];
   const db = await getDb();
   await db.update(submissions).set({ manualGrades }).where(eq(submissions.id, submissionId));
+}
+
+// ── Departments ──
+
+export async function getDepartment(teacherId: string) {
+  const db = await getDb();
+  const [t] = await db.select({ departmentId: teachers.departmentId }).from(teachers).where(eq(teachers.id, teacherId));
+  if (!t?.departmentId) return null;
+  const [dept] = await db.select().from(departments).where(eq(departments.id, t.departmentId));
+  if (!dept) return null;
+  const members = await db
+    .select({ id: teachers.id, name: teachers.name })
+    .from(teachers)
+    .where(eq(teachers.departmentId, dept.id))
+    .orderBy(teachers.name);
+  return { ...dept, members };
+}
+
+export async function createDepartment(teacherId: string, name: string) {
+  const db = await getDb();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const [dept] = await db
+        .insert(departments)
+        .values({ name, joinCode: newShareCode(8) })
+        .returning({ id: departments.id });
+      await db.update(teachers).set({ departmentId: dept.id }).where(eq(teachers.id, teacherId));
+      return;
+    } catch (e) {
+      if (attempt === 4) throw e;
+    }
+  }
+}
+
+/** Returns false when the code doesn't match a department. */
+export async function joinDepartment(teacherId: string, code: string) {
+  const db = await getDb();
+  const [dept] = await db.select({ id: departments.id }).from(departments).where(eq(departments.joinCode, code.trim().toUpperCase()));
+  if (!dept) return false;
+  await db.update(teachers).set({ departmentId: dept.id }).where(eq(teachers.id, teacherId));
+  return true;
+}
+
+export async function leaveDepartment(teacherId: string) {
+  const db = await getDb();
+  await db.update(teachers).set({ departmentId: null }).where(eq(teachers.id, teacherId));
+}
+
+/** Assessments colleagues in the same department have shared. */
+export async function listDepartmentAssessments(teacherId: string) {
+  const dept = await getDepartment(teacherId);
+  if (!dept) return [];
+  const db = await getDb();
+  return db
+    .select({
+      id: assessments.id,
+      title: assessments.title,
+      kind: assessments.kind,
+      items: assessments.items,
+      updatedAt: assessments.updatedAt,
+      author: teachers.name,
+    })
+    .from(assessments)
+    .innerJoin(teachers, eq(teachers.id, assessments.teacherId))
+    .where(
+      and(eq(teachers.departmentId, dept.id), eq(assessments.sharedWithDepartment, true), ne(assessments.teacherId, teacherId)),
+    )
+    .orderBy(desc(assessments.updatedAt));
+}
+
+/** Copy an assessment the teacher owns, or one a department colleague shared. The copy is private. */
+export async function copyAssessment(teacherId: string, sourceId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(sourceId)) notFound();
+  const db = await getDb();
+  const [src] = await db.select().from(assessments).where(eq(assessments.id, sourceId));
+  if (!src) notFound();
+  if (src.teacherId !== teacherId) {
+    const shared = (await listDepartmentAssessments(teacherId)).some((a) => a.id === sourceId);
+    if (!shared) notFound();
+  }
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const [row] = await db
+        .insert(assessments)
+        .values({
+          teacherId,
+          title: src.teacherId === teacherId ? `${src.title} (copy)` : src.title,
+          kind: src.kind,
+          items: src.items,
+          shareCode: newShareCode(),
+          showScore: src.showScore,
+          showAnswers: src.showAnswers,
+          uniquePerStudent: src.uniquePerStudent,
+        })
+        .returning({ id: assessments.id });
+      return row.id;
+    } catch (e) {
+      if (attempt === 4) throw e;
+    }
+  }
+  throw new Error("unreachable");
 }

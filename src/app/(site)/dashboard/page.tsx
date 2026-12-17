@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { addClass, removeClass } from "@/app/actions/assessments";
+import { addClass, exitDepartment, removeClass } from "@/app/actions/assessments";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { DepartmentForms } from "@/components/DepartmentForms";
 import { requireTeacher } from "@/lib/auth";
-import { listAssessments, listClasses } from "@/lib/data";
+import { getDepartment, listAssessments, listClasses, listDepartmentAssessments } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-const kindLabel = { homework: "Homework", quiz: "Quiz", test: "Test", custom: "Custom" } as const;
+const kindLabel = { homework: "Homework", quiz: "Quiz", test: "Test", review: "Review", custom: "Custom" } as const;
 
 export default async function Dashboard() {
   const teacher = await requireTeacher();
-  const [classes, assessments] = await Promise.all([listClasses(teacher.id), listAssessments(teacher.id)]);
+  const [classes, assessments, department, shared] = await Promise.all([
+    listClasses(teacher.id),
+    listAssessments(teacher.id),
+    getDepartment(teacher.id),
+    listDepartmentAssessments(teacher.id),
+  ]);
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -68,7 +74,36 @@ export default async function Dashboard() {
           )}
         </section>
 
-        <aside className="card h-fit p-5">
+        <aside className="space-y-6">
+        <div className="card p-5">
+          <h2 className="h3">Department</h2>
+          {department ? (
+            <>
+              <p className="mt-1 font-semibold">{department.name}</p>
+              <p className="mt-1 text-sm text-muted">
+                {department.members.length} {department.members.length === 1 ? "teacher" : "teachers"}:{" "}
+                {department.members.map((m) => m.name).join(", ")}
+              </p>
+              <p className="mt-3 text-sm">
+                Invite colleagues with code <span className="font-mono font-semibold tracking-wider">{department.joinCode}</span>
+              </p>
+              <Link href="/dashboard/department" className="btn-secondary mt-3 w-full">
+                Shared library ({shared.length})
+              </Link>
+              <form action={exitDepartment} className="mt-2 text-right">
+                <ConfirmButton className="btn-ghost text-xs" message="Leave this department? Your assessments stay with you.">
+                  Leave department
+                </ConfirmButton>
+              </form>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-muted">Share assessments with colleagues and copy theirs.</p>
+              <DepartmentForms />
+            </>
+          )}
+        </div>
+        <div className="card p-5">
           <h2 className="h3">Classes</h2>
           <p className="mt-1 text-sm text-muted">Assign assessments to a class to keep results organized.</p>
           <ul className="mt-3 space-y-1">
@@ -90,6 +125,7 @@ export default async function Dashboard() {
             <input name="name" className="input" placeholder="e.g. Period 3" aria-label="New class name" required />
             <button className="btn-secondary">Add</button>
           </form>
+        </div>
         </aside>
       </div>
     </div>

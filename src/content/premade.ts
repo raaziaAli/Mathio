@@ -1,7 +1,7 @@
 import type { QuestionTemplate } from "@/lib/questions/types";
 import { courses, templatesForLesson } from ".";
 
-export type PremadeKind = "homework" | "quiz" | "test";
+export type PremadeKind = "homework" | "quiz" | "test" | "review";
 
 export interface Premade {
   id: string;
@@ -50,6 +50,21 @@ export function premadeAssessments(): Premade[] {
           templateIds: ids.map((t) => t.id),
         });
       }
+
+      // Review set for the days before the unit test: the harder skills from every lesson.
+      const reviewIds = unitLessons.flatMap((l) => {
+        const ts = auto(templatesForLesson(l.slug));
+        const pick = [...ts.filter((t) => t.difficulty >= 2), ...ts].filter((t, i, arr) => arr.indexOf(t) === i);
+        return pick.slice(0, 3);
+      });
+      out.push({
+        id: `${course.slug}.review.u${unit.number}`,
+        courseSlug: course.slug,
+        kind: "review",
+        title: `Unit ${unit.number} Review: ${unit.title}`,
+        description: "Practice before the unit test, with answers and worked solutions shown after submitting",
+        templateIds: reviewIds.map((t) => t.id),
+      });
 
       const testIds = unitLessons.flatMap((l) => {
         const ts = auto(templatesForLesson(l.slug));
