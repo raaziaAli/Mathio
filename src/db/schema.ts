@@ -1,11 +1,20 @@
 import { boolean, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import type { AssessmentItem } from "@/lib/questions/types";
 
+export const departments = pgTable("departments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  /** Colleagues join with this code. */
+  joinCode: text("join_code").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const teachers = pgTable("teachers", {
   id: uuid("id").primaryKey().defaultRandom(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
+  departmentId: uuid("department_id").references(() => departments.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -22,7 +31,7 @@ export const classes = pgTable(
   (t) => [index("classes_teacher_idx").on(t.teacherId)],
 );
 
-export type AssessmentKind = "homework" | "quiz" | "test" | "custom";
+export type AssessmentKind = "homework" | "quiz" | "test" | "review" | "custom";
 
 export const assessments = pgTable(
   "assessments",
@@ -42,6 +51,12 @@ export const assessments = pgTable(
     isOpen: boolean("is_open").notNull().default(false),
     /** Show students their auto-graded score right after submitting. */
     showScore: boolean("show_score").notNull().default(true),
+    /** After submitting, students see correct answers and worked solutions. */
+    showAnswers: boolean("show_answers").notNull().default(false),
+    /** Each student gets the same skills with their own numbers. */
+    uniquePerStudent: boolean("unique_per_student").notNull().default(false),
+    /** Visible to colleagues in the teacher's department, who can copy it. */
+    sharedWithDepartment: boolean("shared_with_department").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -71,6 +86,7 @@ export const submissions = pgTable(
   (t) => [index("submissions_assessment_idx").on(t.assessmentId)],
 );
 
+export type Department = typeof departments.$inferSelect;
 export type Teacher = typeof teachers.$inferSelect;
 export type ClassRow = typeof classes.$inferSelect;
 export type Assessment = typeof assessments.$inferSelect;
