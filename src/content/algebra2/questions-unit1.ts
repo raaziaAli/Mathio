@@ -1,10 +1,26 @@
 import { lessonTemplates, mcQ, numQ, writtenQ } from "@/lib/questions/builders";
-import { frac, fracText, m, paren } from "@/lib/questions/format";
+import { frac, fracText, gcd, m, paren } from "@/lib/questions/format";
 import type { QuestionTemplate } from "@/lib/questions/types";
-import { cplx, fac, lead, poly, rootTex, units, vform } from "./format";
+import { cplx, fac, lead, poly, rootTex, sqrtParts, units, vform } from "./format";
 
 const pt = (x: number, y: number) => m(`(${x}, ${y})`);
 const or = (a: string, b: string) => `${m(`x = ${a}`)} or ${m(`x = ${b}`)}`;
+/** ", which simplifies to ..." for (n ± √D) / d in lowest terms, or "." if it is already simplest. */
+function simplest(n: number, D: number, d: number): string {
+  const [o, i] = sqrtParts(D);
+  const g = gcd(gcd(n, o), d);
+  const nn = n / g;
+  const oo = o / g;
+  let dd = d / g;
+  let top = `${nn} \\pm ${oo === 1 ? "" : oo}\\sqrt{${i}}`;
+  if (dd < 0) {
+    dd = -dd;
+    top = `${-nn} \\pm ${oo === 1 ? "" : oo}\\sqrt{${i}}`;
+  }
+  const out = dd === 1 ? `x = ${top}` : `x = \\frac{${top}}{${dd}}`;
+  return o === 1 && g === 1 ? "." : `, which simplifies to ${m(out)}.`;
+}
+
 const NON_SQUARES = [2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20];
 
 // ───────────── Lesson 1: Vertex form and transformations ─────────────
@@ -338,7 +354,7 @@ const l2 = lessonTemplates("a2.l2", "a2-quadratic-forms", [
       const n = r.int(2, 9);
       const s = r.int(2, 40);
       return numQ({
-        prompt: `A diver's height above the water in feet, ${m("t")} seconds after leaving a platform, is ${m(`h(t) = ${poly([-16, 16 * n, s], "t")}`)}. After how many seconds is the diver highest?`,
+        prompt: `A model rocket's height in feet, ${m("t")} seconds after launch, is ${m(`h(t) = ${poly([-16, 16 * n, s], "t")}`)}. After how many seconds does it reach its highest point?`,
         answer: n / 2,
       });
     },
@@ -568,7 +584,8 @@ const l3 = lessonTemplates("a2.l3", "a2-solving-quadratics", [
       const p = r.int(1, 3);
       const t = r.pick([2, 3]);
       const q = r.nonzero(-7, 7);
-      const s = r.nonzero(-7, 7);
+      let s = r.nonzero(-7, 7);
+      while (s * p === q * t) s = r.nonzero(-7, 7); // keep the two roots different
       // (px + q)(tx + s) = 0
       const cs = [p * t, p * s + q * t, q * s];
       let roots: Array<[number, number]> = [
@@ -660,7 +677,7 @@ const l3 = lessonTemplates("a2.l3", "a2-solving-quadratics", [
         if (D <= 0 || Number.isInteger(Math.sqrt(D))) continue;
         return writtenQ({
           prompt: `Use the quadratic formula to solve ${m(`${poly([a, b, c])} = 0`)}. Show your work and give exact answers.`,
-          model: `${m(`a = ${a}, b = ${b}, c = ${c}`)}. Discriminant: ${m(`${paren(b)}^2 - 4(${a})(${c}) = ${D}`)}. ${m(`x = \\frac{${-b} \\pm \\sqrt{${D}}}{${2 * a}}`)}, which simplifies to ${m(`x = \\frac{${-b} \\pm ${rootTex(D)}}{${2 * a}}`)} when possible.`,
+          model: `${m(`a = ${a}, b = ${b}, c = ${c}`)}. Discriminant: ${m(`${paren(b)}^2 - 4(${a})(${c}) = ${D}`)}. ${m(`x = \\frac{${-b} \\pm \\sqrt{${D}}}{${2 * a}}`)}${simplest(-b, D, 2 * a)}`,
           rubric: "1 point: correct substitution and discriminant. 1 point: correct exact solutions.",
         });
       }
@@ -725,7 +742,7 @@ const l4 = lessonTemplates("a2.l4", "a2-complex-numbers", [
       return mcQ(r, {
         prompt: `Simplify ${m(`${z(a, b)} + ${z(c, d)}`)}.`,
         correct: m(cplx(a + c, b + d)),
-        wrong: [m(cplx(a + c, b - d)), m(cplx(a - c, b + d)), m(cplx(a + b, c + d)), m(`${a + b + c + d}i`)],
+        wrong: [m(cplx(a + c, b - d)), m(cplx(a - c, b + d)), m(cplx(a + b, c + d)), m(cplx(0, a + b + c + d))],
       });
     },
   },

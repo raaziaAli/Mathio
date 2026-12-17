@@ -1,5 +1,5 @@
 import { lessonTemplates, mcQ, numQ, writtenQ } from "@/lib/questions/builders";
-import { m } from "@/lib/questions/format";
+import { gcd, m } from "@/lib/questions/format";
 import type { Rng } from "@/lib/questions/rng";
 import type { QuestionTemplate } from "@/lib/questions/types";
 import { evalPoly, fac, fromRoots, lead, poly, polyAdd, polyMul, solutionSet } from "./format";
@@ -406,7 +406,7 @@ const l6 = lessonTemplates("a2.l6", "a2-polynomial-division", [
       return mcQ(r, {
         prompt: `Divide ${m(poly(p))} by ${m(fac(s))}.`,
         correct: m(poly([1, s, c])),
-        wrong: [m(poly([1, -s, c])), m(poly([1, c - s * s, -s * c])), m(poly([1, s, -c]))],
+        wrong: [m(poly([1, -s, c])), m(poly([1, c - s * s, -s * c])), m(poly([1, s, -c])), m(poly([1, -s, -c]))],
       });
     },
   },
@@ -604,7 +604,7 @@ const l7 = lessonTemplates("a2.l7", "a2-polynomial-zeros", [
     generate: (r) => {
       const b = r.pick([2, 3, 4, 5]);
       let c = r.nonzero(-7, 7);
-      while (c % b === 0) c = r.nonzero(-7, 7);
+      while (gcd(b, c) !== 1) c = r.nonzero(-7, 7);
       const s = r.nonzero(-6, 6);
       const set = (xs: Array<[number, number]>) => m(solutionSet(xs));
       return mcQ(r, {
@@ -625,6 +625,10 @@ const l7 = lessonTemplates("a2.l7", "a2-polynomial-zeros", [
           set([
             [b, c],
             [s, 1],
+          ]),
+          set([
+            [c, b],
+            [-s, 1],
           ]),
         ],
       });

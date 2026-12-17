@@ -89,3 +89,105 @@ describe("algebra 2 multiple-choice solutions satisfy their equations", () => {
     });
   }
 });
+
+/** Checks for questions about features of a function, by evaluating the function itself. */
+describe("algebra 2 feature answers match the function", () => {
+  const num = (s: string) => evaluate(toMath(s)) as number;
+  type Check = { name: string; re: RegExp; check: (q: ReturnType<(typeof algebra2Questions)[number]["generate"]>, m: RegExpMatchArray) => void };
+  const near = (a: number, b: number, msg: string) => expect(Math.abs(a - b), msg).toBeLessThan(1e-6);
+
+  const checks: Check[] = [
+    {
+      name: "zeros",
+      re: /What are the zeros of \\\(f\(x\) = (.*?)\\\)\?/,
+      check: (q, mm) => {
+        for (const s of solutions(q.answer)) near(val(mm[1], num(s)), 0, `${mm[1]} at ${s}`);
+      },
+    },
+    {
+      name: "vertex",
+      re: /vertex of the graph of \\\(y = (.*?)\\\)\?/,
+      check: (q, mm) => {
+        const [h, k] = mathOf(q.answer)[0].replace(/[()]/g, "").split(", ").map(Number);
+        near(val(mm[1], h), k, `${mm[1]} at vertex ${h}`);
+        near(val(mm[1], h + 1), val(mm[1], h - 1), `${mm[1]} symmetric about ${h}`);
+      },
+    },
+    {
+      name: "axis of symmetry",
+      re: /axis of symmetry of the graph of \\\(y = (.*?)\\\)/,
+      check: (q, mm) => {
+        const h = Number(q.answer);
+        near(val(mm[1], h + 1.5), val(mm[1], h - 1.5), `${mm[1]} symmetric about ${h}`);
+      },
+    },
+    {
+      name: "y-intercept",
+      re: /y\\\)-intercept of the graph of \\\((?:y|f\(x\)) = (.*?)\\\)\?/,
+      check: (q, mm) => near(val(mm[1], 0), Number(q.answer), mm[1]),
+    },
+    {
+      name: "evaluate",
+      re: /^Let \\\((?:f|p)\(x\) = (.*?)\\\)\. Find \\\((?:f|p)\((-?\d+)\)\\\)/,
+      check: (q, mm) => near(val(mm[1], Number(mm[2])), Number(q.answer), mm[1]),
+    },
+    {
+      name: "remainder",
+      re: /remainder when \\\((.*?)\\\) is divided by \\\(\(x ([+-]) (\d+)\)\\\)/,
+      check: (q, mm) => near(val(mm[1], (mm[2] === "-" ? 1 : -1) * Number(mm[3])), Number(q.answer), mm[1]),
+    },
+    {
+      name: "factor",
+      re: /a factor of \\\(p\(x\) = (.*?)\\\)\?/,
+      check: (q, mm) => {
+        for (const c of q.choices!) {
+          const [, sign, n] = mathOf(c)[0].match(/\(x ([+-]) (\d+)\)/)!;
+          const root = (sign === "-" ? 1 : -1) * Number(n);
+          expect(Math.abs(val(mm[1], root)) < 1e-9, `${mm[1]}: ${c}`).toBe(c === q.answer);
+        }
+      },
+    },
+    {
+      name: "extreme value",
+      re: /(minimum|maximum) value of \\\(f\(x\) = (.*?)\\\)\?/,
+      check: (q, mm) => {
+        const ys = Array.from({ length: 401 }, (_, i) => val(mm[2], -20 + i / 10) as number);
+        near(mm[1] === "minimum" ? Math.min(...ys) : Math.max(...ys), Number(q.answer), mm[2]);
+      },
+    },
+    {
+      name: "maximum height",
+      re: /\\\(h\(t\) = (.*?)\\\)\. What is its maximum height/,
+      check: (q, mm) => {
+        const f = (t: number) => evaluate(toMath(mm[1]), { t }) as number;
+        const ys = Array.from({ length: 101 }, (_, i) => f(i / 10));
+        near(Math.max(...ys), Number(q.answer), mm[1]);
+      },
+    },
+    {
+      name: "time of maximum",
+      re: /\\\(h\(t\) = (.*?)\\\)\. After how many seconds does it reach its highest point/,
+      check: (q, mm) => {
+        const f = (t: number) => evaluate(toMath(mm[1]), { t }) as number;
+        const t = Number(q.answer);
+        expect(f(t) > f(t - 0.1) && f(t) > f(t + 0.1), mm[1]).toBe(true);
+      },
+    },
+  ];
+
+  for (const c of checks) {
+    it(`checks ${c.name}`, () => {
+      let found = 0;
+      for (const t of algebra2Questions) {
+        for (let seed = 1; seed <= 60; seed++) {
+          const q = t.generate(new Rng(seed * 8191));
+          const mm = q.prompt.match(c.re);
+          if (!mm) continue;
+          found++;
+          c.check(q, mm);
+        }
+      }
+      expect(found, `no questions matched the ${c.name} check`).toBeGreaterThan(0);
+    });
+  }
+});
