@@ -152,10 +152,16 @@ describe("premade assessments", () => {
   const premades = premadeAssessments();
   const ids = new Set(questionTemplates.map((t) => t.id));
 
-  it("include homework, quizzes and unit tests", () => {
-    expect(premades.filter((p) => p.kind === "homework").length).toBe(8);
-    expect(premades.filter((p) => p.kind === "quiz").length).toBe(4);
-    expect(premades.filter((p) => p.kind === "test").length).toBe(2);
+  it("include homework, quizzes and unit tests for every course", () => {
+    for (const course of courses) {
+      const mine = premades.filter((p) => p.courseSlug === course.slug);
+      const unitLessons = (u: number) => course.lessons.filter((l) => l.unit === u).length;
+      expect(mine.filter((p) => p.kind === "homework").length, course.slug).toBe(course.lessons.length);
+      expect(mine.filter((p) => p.kind === "quiz").length, course.slug).toBe(
+        course.units.reduce((s, u) => s + Math.ceil(unitLessons(u.number) / 2), 0),
+      );
+      expect(mine.filter((p) => p.kind === "test").length, course.slug).toBe(course.units.length);
+    }
   });
 
   it("only reference existing templates and are not empty", () => {
