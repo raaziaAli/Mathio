@@ -7,17 +7,25 @@ printable tests with answer keys, online delivery by link or QR code, and auto-g
 
 ## Features
 
-- **Lessons** (`/courses/algebra-1`): launch, explore, discuss, key ideas and an exit check. Printable student handout.
-  Signed-in teachers also see pacing, look-fors, misconceptions and answers.
+**Free resources**
+- **Courses and lessons** (`/courses`): launch, explore, discuss, key ideas and an exit check. Printable student
+  handout. Signed-in teachers also see pacing, look-fors, misconceptions and answers.
+- **Practice mode** (`/practice`): students practice any lesson with no account. Instant feedback, worked solutions,
+  and a missed question is followed by the same skill with new numbers. Five in a row masters the lesson.
+
+**Assessments (all free)**
 - **Question bank** (`/dashboard/bank`): every question is a template with random parameters, so it can produce
-  endless versions with the same skill and difficulty. Multiple choice, numeric, and show-your-work questions.
-- **Assessment builder**: start from a ready-made homework, quiz or unit test, or from scratch. Add, remove, reorder,
-  swap a single question's numbers, regenerate the whole thing ("New version"), or keep it and make a "Version B".
-- **Print and answer key**: print-optimized pages; use the browser's "Save as PDF" to download.
-- **Online delivery**: open an assessment and students join at `/a` with a 6-character code, the link or a QR code.
-  No student accounts. Multiple choice and numeric answers (including fractions like `3/4`) grade instantly.
-- **Results**: scores per student, teacher grading for written answers with feedback and overrides, and a skill
-  report sorted from weakest to strongest.
+  endless versions with the same skill and difficulty. Multiple choice, numeric and show-your-work questions.
+- **Ready-made** homework, quizzes, unit reviews and unit tests for every unit.
+- **Builder**: add, remove, reorder, swap one question's numbers, "New version" for everything, or "Make Version B".
+- **Print and answer keys**, including paper versions A–D with different numbers. Keys include worked solutions.
+- **Online delivery**: students join at `/a` with a 6-character code, the link or a QR code. No student accounts.
+  Multiple choice and numeric answers (fractions like `3/4` are fine) grade instantly.
+- **Unique version per student** (optional): same skills, different numbers, so answers can't be copied.
+- **Learning after the test** (optional): students see correct answers and worked solutions once they submit.
+- **Results**: scores, teacher grading with feedback and overrides, a skill report, question analysis with the most
+  common wrong answers, and CSV export.
+- **Departments**: create or join with a code, share assessments, and copy colleagues' work.
 - **Classes**: tag assessments with a class period.
 
 ## Development
@@ -67,8 +75,10 @@ To let students join from their phones on the same Wi-Fi, run `npm run dev -- -H
   for a seed. **Never rename or reorder existing template ids**: saved assessments refer to them. Add new templates at
   the end of a lesson's list.
 - Text uses `\( inline \)` and `\[ display \]` LaTeX; dollar signs in text are plain money.
-- `npm test` generates 200 versions of every template and checks that the math renders, multiple choice options are
-  distinct, and equation and inequality answers actually satisfy the original problem.
+- `npm test` generates hundreds of versions of every template and checks that the math renders and multiple choice
+  options are distinct. For Algebra 1, `algebra1.semantic.test.ts` re-derives the answer to each question from its
+  text and checks that no distractor is also correct.
+- Add worked steps with the `solution` option of `numQ`/`mcQ`; `src/lib/questions/steps.ts` has helpers.
 
 ## Stack
 
