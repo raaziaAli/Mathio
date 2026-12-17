@@ -47,6 +47,15 @@ export function QuestionView({
               <RichText text={question.answerDisplay} />
             </p>
           )}
+          {showAnswer && question.solution && (
+            <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-sm text-muted">
+              {question.solution.map((s, i) => (
+                <li key={i}>
+                  <RichText text={s} />
+                </li>
+              ))}
+            </ol>
+          )}
           {showAnswer && question.rubric && (
             <p className="mt-1 text-sm text-muted">
               <span className="font-semibold">Rubric: </span>

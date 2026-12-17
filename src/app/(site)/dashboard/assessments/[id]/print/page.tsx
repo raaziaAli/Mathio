@@ -4,15 +4,18 @@ import { QuestionView } from "@/components/QuestionView";
 import { requireTeacher } from "@/lib/auth";
 import { getOwnedAssessment } from "@/lib/data";
 import { generateItem } from "@/lib/questions/generate";
+import { PAPER_VERSIONS, personalize, versionLabel } from "@/lib/questions/personalize";
 
 export const metadata: Metadata = { title: "Print" };
 
 export default async function PrintPage(props: PageProps<"/dashboard/assessments/[id]/print">) {
   const teacher = await requireTeacher();
   const { id } = await props.params;
-  const showKey = (await props.searchParams).key === "1";
+  const sp = await props.searchParams;
+  const showKey = sp.key === "1";
+  const v = Math.max(0, Math.min(PAPER_VERSIONS - 1, Number(sp.v) || 0));
   const a = await getOwnedAssessment(teacher.id, id);
-  const questions = a.items.map(generateItem);
+  const questions = personalize(a.items, v).map(generateItem);
   const total = questions.reduce((s, q) => s + (q?.points ?? 0), 0);
   return (
     <div className="mx-auto max-w-3xl bg-white px-6 py-8 print:max-w-none print:p-0">
@@ -24,6 +27,7 @@ export default async function PrintPage(props: PageProps<"/dashboard/assessments
         <div className="flex items-baseline justify-between gap-4">
           <h1 className="font-display text-2xl font-semibold">
             {a.title}
+            {v > 0 && <span className="ml-2 text-muted">Version {versionLabel(v)}</span>}
             {showKey && <span className="ml-2 text-bad">ANSWER KEY</span>}
           </h1>
           <span className="text-sm">{total} points</span>

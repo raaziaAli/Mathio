@@ -6,7 +6,11 @@ import { getTemplate } from "@/content";
 import { getPremade } from "@/content/premade";
 import { requireTeacher } from "@/lib/auth";
 import {
+  copyAssessment,
   createAssessment,
+  createDepartment,
+  joinDepartment,
+  leaveDepartment,
   createClass,
   deleteAssessment,
   deleteClass,
@@ -32,6 +36,8 @@ export async function createFromPremade(premadeId: string) {
   const p = getPremade(premadeId);
   if (!p) throw new Error("Unknown premade assessment");
   const id = await createAssessment(t.id, { title: p.title, kind: p.kind, templateIds: p.templateIds });
+  // Reviews are for learning: give each student their own numbers and show worked solutions afterwards.
+  if (p.kind === "review") await updateAssessment(t.id, id, { uniquePerStudent: true, showAnswers: true });
   redirect(builder(id));
 }
 
@@ -100,6 +106,9 @@ export async function setDelivery(id: string, form: FormData) {
   await updateAssessment(t.id, id, {
     classId: classId || null,
     showScore: form.get("showScore") === "on",
+    showAnswers: form.get("showAnswers") === "on",
+    uniquePerStudent: form.get("uniquePerStudent") === "on",
+    sharedWithDepartment: form.get("sharedWithDepartment") === "on",
   });
   revalidatePath(builder(id));
 }
@@ -142,4 +151,37 @@ export async function gradeQuestion(assessmentId: string, submissionId: string, 
     raw === "" || !Number.isFinite(points) ? null : { points, comment: comment || undefined },
   );
   revalidatePath(`/dashboard/assessments/${assessmentId}/results`);
+}
+
+export async function copyToMine(sourceId: string) {
+  const t = await requireTeacher();
+  const id = await copyAssessment(t.id, sourceId);
+  redirect(builder(id));
+}
+
+export interface DepartmentState {
+  error?: string;
+}
+
+export async function startDepartment(_prev: DepartmentState, form: FormData): Promise<DepartmentState> {
+  const t = await requireTeacher();
+  const name = String(form.get("name") ?? "").trim().slice(0, 100);
+  if (!name) return { error: "Enter a department name." };
+  await createDepartment(t.id, name);
+  revalidatePath("/dashboard");
+  return {};
+}
+
+export async function enterDepartment(_prev: DepartmentState, form: FormData): Promise<DepartmentState> {
+  const t = await requireTeacher();
+  const ok = await joinDepartment(t.id, String(form.get("code") ?? ""));
+  if (!ok) return { error: "That code doesn't match a department. Check it with your colleague." };
+  revalidatePath("/dashboard");
+  return {};
+}
+
+export async function exitDepartment() {
+  const t = await requireTeacher();
+  await leaveDepartment(t.id);
+  revalidatePath("/dashboard");
 }
