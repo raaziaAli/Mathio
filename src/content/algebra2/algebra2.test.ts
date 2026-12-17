@@ -1,5 +1,7 @@
+import katex from "katex";
 import { abs, evaluate, subtract } from "mathjs";
 import { describe, expect, it } from "vitest";
+import { splitMath } from "@/lib/richtext";
 import { Rng } from "@/lib/questions/rng";
 import { algebra2, algebra2Questions } from ".";
 
@@ -188,6 +190,25 @@ describe("algebra 2 feature answers match the function", () => {
         }
       }
       expect(found, `no questions matched the ${c.name} check`).toBeGreaterThan(0);
+    });
+  }
+});
+
+describe("algebra 2 worked solutions", () => {
+  for (const t of algebra2Questions.filter((x) => x.type !== "written")) {
+    it(`${t.id} has a worked solution that renders`, () => {
+      for (let seed = 1; seed <= 100; seed++) {
+        const q = t.generate(new Rng(seed * 523));
+        const where = `${t.id} seed ${seed * 523}`;
+        expect(q.solution?.length, where).toBeGreaterThan(0);
+        for (const step of q.solution!) {
+          expect(step, where).not.toMatch(/NaN|undefined|Infinity|\+ -|- -|\+ \+/);
+          for (const part of splitMath(step)) {
+            if (part.kind === "text") expect(part.value, `${where}: ${step}`).not.toMatch(/\\\(|\\\)/);
+            else expect(() => katex.renderToString(part.value, { throwOnError: true }), `${where}: ${part.value}`).not.toThrow();
+          }
+        }
+      }
     });
   }
 });
