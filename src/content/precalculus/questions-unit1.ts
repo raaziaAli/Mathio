@@ -121,7 +121,7 @@ const l1 = lessonTemplates("pc.l1", "pc-function-behavior", [
       const d1 = per * t1 + r.int(0, 20);
       const d2 = d1 + per * (t2 - t1);
       return numQ({
-        prompt: `A delivery van's distance from the warehouse is ${d1} miles after ${t1} hours and ${d2} miles after ${t2} hours. What is the van's average rate of change of distance, in miles per hour, over that time?`,
+        prompt: `A delivery van's distance from the warehouse is ${d1} miles after ${t1} ${t1 === 1 ? "hour" : "hours"} and ${d2} miles after ${t2} hours. What is the van's average rate of change of distance, in miles per hour, over that time?`,
         answer: per,
         display: `${m(`\\frac{${d2} - ${d1}}{${t2} - ${t1}} = ${per}`)} miles per hour`,
       });
@@ -365,8 +365,8 @@ const l2 = lessonTemplates("pc.l2", "pc-transformations", [
     type: "mc",
     generate: (r) => {
       const kind = r.pick(["x", "y"] as const);
-      const parent = r.pick(["\\sqrt{x}", "x^3 + 2x", "2^{x}", "|x - 1|"]);
-      const sub = parent.replace(/x/g, "(-x)");
+      const parent = r.pick(["\\sqrt{x}", "x^3 + 2", "2^{x}", "|x - 1|"]);
+      const sub = parent.replace(/x/g, "(-x)").replace("{(-x)}", "{-x}");
       const expr = kind === "x" ? `-(${parent})` : sub;
       return mcQ(r, {
         prompt: `If ${m(`f(x) = ${parent}`)}, which transformation takes the graph of ${m("f")} to the graph of ${m(`y = ${expr}`)}?`,

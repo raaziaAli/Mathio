@@ -112,3 +112,149 @@ describe("Pre-Calculus numeric answers", () => {
     expect(iv(-Infinity, 3, true, true)).toBe("(-\\infty, 3]");
   });
 });
+
+/** LaTeX to math.js, including roots, absolute values and implicit products. */
+function texToMath(tex: string): string {
+  let s = tex;
+  for (let i = 0; i < 4; i++) {
+    s = s
+      .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "(($1)/($2))")
+      .replace(/\\sqrt\[3\]\{([^{}]*)\}/g, "cbrt($1)")
+      .replace(/\\sqrt\{([^{}]*)\}/g, "sqrt($1)");
+  }
+  return s
+    .replace(/\\left|\\right/g, "")
+    .replace(/\\cdot/g, "*")
+    .replace(/\{|\}/g, "")
+    .replace(/x\(/g, "x*(")
+    .replace(/\)\(/g, ")*(");
+}
+
+const strip = (s: string) => s.replace(/^\\\(|\\\)$/g, "");
+const ev = (tex: string, x?: number) => evaluate(texToMath(tex), x === undefined ? {} : { x });
+const byId = new Map(precalculusQuestions.map((t) => [t.id, t]));
+const gen = (id: string, seed: number) => byId.get(id)!.generate(new Rng(seed * 6007 + 11));
+const SAMPLE_X = [-3.7, -1.3, 0.6, 2.2, 4.9];
+
+describe("Pre-Calculus answers checked independently", () => {
+  it("inverse functions undo the original function", () => {
+    for (const id of ["pc.l4.1", "pc.l4.5", "pc.l4.6", "pc.l4.7"]) {
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        const q = gen(id, seed);
+        const f = q.prompt.match(/f\(x\) = (.*?)\\\)/)![1];
+        const g = strip(q.answer);
+        for (const x of SAMPLE_X) {
+          const back = ev(f, ev(g, x));
+          if (Number.isFinite(back)) expect(back, `${id}: f = ${f}, inverse ${g}, x = ${x}`).toBeCloseTo(x, 6);
+        }
+        // Every wrong choice must fail somewhere.
+        for (const c of q.choices!.filter((c) => c !== q.answer)) {
+          const fails = SAMPLE_X.some((x) => {
+            const back = ev(f, ev(strip(c), x));
+            return !Number.isFinite(back) || Math.abs(back - x) > 1e-6;
+          });
+          expect(fails, `${id}: distractor ${c} is also an inverse of ${f}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("compositions match the formulas", () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      for (const id of ["pc.l3.6", "pc.l3.7"]) {
+        const q = gen(id, seed);
+        const f = q.prompt.match(/f\(x\) = (.*?)\\\)/)![1];
+        const g = q.prompt.match(/g\(x\) = (.*?)\\\)/)![1];
+        for (const x of SAMPLE_X) expect(ev(strip(q.answer), x), `${id} ${q.prompt}`).toBeCloseTo(ev(f, ev(g, x)), 6);
+      }
+      for (const id of ["pc.l3.1", "pc.l3.2", "pc.l3.3", "pc.l3.4", "pc.l3.5"]) {
+        const q = gen(id, seed);
+        const f = q.prompt.match(/f\(x\) = (.*?)\\\)/)![1];
+        const g = q.prompt.match(/g\(x\) = (.*?)\\\)/)![1];
+        const v = Number(q.prompt.match(/\((-?\d+)\)\)?\\\)\.( Give|$)/)![1]);
+        const fv = ev(f, v);
+        const gv = ev(g, v);
+        const want = { "pc.l3.1": ev(f, gv), "pc.l3.2": ev(g, fv), "pc.l3.3": fv + gv, "pc.l3.4": fv * gv, "pc.l3.5": fv / gv }[id]!;
+        expect(evaluate(q.answer), `${id} ${q.prompt}`).toBeCloseTo(want, 6);
+      }
+    }
+  });
+
+  it("polynomial division answers multiply back to the dividend", () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      // Quotient times divisor equals the polynomial.
+      for (const id of ["pc.l6.3", "pc.l6.4"]) {
+        const q = gen(id, seed);
+        const [p, d] = id === "pc.l6.3" ? q.prompt.match(/\\\(\((.*)\) \\div \((.*)\)\\\)/)!.slice(1) : q.prompt.match(/Divide \\\((.*?)\\\) by \\\((.*?)\\\)/)!.slice(1);
+        for (const x of SAMPLE_X) expect(ev(strip(q.answer), x) * ev(d, x), `${id} ${q.prompt}`).toBeCloseTo(ev(p, x), 6);
+      }
+      // Quotient and remainder.
+      const q9 = gen("pc.l6.9", seed);
+      const [p9, d9] = q9.prompt.match(/Divide \\\((.*?)\\\) by \\\((.*?)\\\)/)!.slice(1);
+      const [qq, rr] = q9.answer.match(/^\\\((.*?)\\\), remainder \\\((.*?)\\\)$/)!.slice(1);
+      for (const x of SAMPLE_X) expect(ev(qq, x) * ev(d9, x) + Number(rr)).toBeCloseTo(ev(p9, x), 6);
+      // Quotient plus remainder over divisor.
+      const q10 = gen("pc.l6.10", seed);
+      const p10 = q10.prompt.match(/Write \\\((.*?)\\\) in/)![1];
+      for (const x of SAMPLE_X) expect(ev(strip(q10.answer), x), q10.prompt).toBeCloseTo(ev(p10, x), 6);
+      // Remainders are p(c).
+      for (const id of ["pc.l6.1", "pc.l6.2", "pc.l6.5"]) {
+        const q = gen(id, seed);
+        const [p, c] = q.prompt.match(/\\\((?:p\(x\) = )?(.*?)\\\) is divided by \\\(x ([+-] \d+)\\\)/)!.slice(1);
+        const root = -Number(c.replace(" ", ""));
+        expect(Number(q.answer), `${id} ${q.prompt}`).toBe(Math.round(ev(p, root)));
+      }
+      // Complete factorizations and coefficient problems.
+      const q12 = gen("pc.l6.12", seed);
+      const p12 = q12.prompt.match(/factor of \\\((.*?)\\\)/)![1];
+      for (const x of SAMPLE_X) expect(ev(strip(q12.answer), x), q12.prompt).toBeCloseTo(ev(p12, x), 6);
+      const q7 = gen("pc.l6.7", seed);
+      const [c7, p7] = q7.prompt.match(/\\\(x ([+-] \d+)\\\) a factor of \\\((.*?)\\\)/)!.slice(1);
+      const k7 = Number(q7.answer);
+      expect(ev(p7.replace("kx", `(${k7})*x`), -Number(c7.replace(" ", ""))), q7.prompt).toBeCloseTo(0, 6);
+    }
+  });
+
+  it("polynomial and rational function features are right", () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      // Zeros of the written polynomial are the stated zeros, with the stated leading coefficient.
+      const q9 = gen("pc.l5.9", seed);
+      const zs = q9.prompt.match(/zeros \\\((.*?)\\\)/)![1].split(", ").map(Number);
+      const lc = Number(q9.prompt.match(/coefficient \\\((-?\d+)\\\)/)![1]);
+      const f9 = strip(q9.answer).replace("f(x) = ", "");
+      for (const z of zs) expect(ev(f9, z)).toBeCloseTo(0, 6);
+      expect(ev(f9, 1000) / 1e9).toBeCloseTo(lc, 1);
+
+      // y-intercept is f(0).
+      const q7 = gen("pc.l5.7", seed);
+      expect(Number(q7.answer)).toBe(Math.round(ev(q7.prompt.match(/f\(x\) = (.*?)\\\)/)![1], 0)));
+
+      // Rational intercepts and holes.
+      for (const id of ["pc.l7.6", "pc.l7.7"]) {
+        const q = gen(id, seed);
+        const f = q.prompt.match(/f\(x\) = (.*?)\\\)\./)![1];
+        if (id === "pc.l7.6") expect(ev(f, evaluate(q.answer)), q.prompt).toBeCloseTo(0, 6);
+        else expect(ev(f, 0), q.prompt).toBeCloseTo(evaluate(q.answer), 6);
+      }
+      const q5 = gen("pc.l7.5", seed);
+      const f5 = q5.prompt.match(/f\(x\) = (.*?)\\\)/)![1];
+      const [hx, hy] = strip(q5.answer).slice(1, -1).split(", ").map(Number);
+      expect(ev(f5, hx + 1e-7), q5.prompt).toBeCloseTo(hy, 4);
+
+      // Horizontal asymptote: f(x) for huge x approaches the answer.
+      const q2 = gen("pc.l7.2", seed);
+      const f2 = q2.prompt.match(/f\(x\) = (.*?)\\\)/)![1];
+      expect(ev(f2, 1e7), q2.prompt).toBeCloseTo(evaluate(q2.answer), 4);
+    }
+  });
+
+  it("transformations move points correctly", () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      // Use f(x) = x^2 + x + 1 (no symmetry) as a test function through the given point's rule.
+      const q = gen("pc.l2.8", seed);
+      const g = q.prompt.match(/g\(x\) = (.*?)\\\)/)![1].replace(/f\(([^)]*)\)/, "(($1)^2)");
+      const v = Number(q.prompt.match(/g\((-?\d+)\)\\\)\.$/)![1]);
+      expect(Number(q.answer), q.prompt).toBe(ev(g, v));
+    }
+  });
+});

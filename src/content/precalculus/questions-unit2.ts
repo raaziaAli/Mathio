@@ -123,11 +123,10 @@ const l5 = lessonTemplates("pc.l5", "pc-polynomial-graphs", [
         prompt: `At ${m(`x = ${zs[i]}`)}, does the graph of ${m(`f(x) = ${factored(r.pick([1, -1, 2]), zs.map((z, j) => [z, ks[j]]))}`)} cross the ${m("x")}-axis or touch it and turn back?`,
         correct: crosses ? `It crosses, because the multiplicity ${ks[i]} is odd.` : `It touches and turns back, because the multiplicity ${ks[i]} is even.`,
         wrong: [
-          `It crosses, because the multiplicity ${ks[i]} is odd.`,
-          `It touches and turns back, because the multiplicity ${ks[i]} is even.`,
+          crosses ? `It touches and turns back, because the multiplicity ${ks[i]} is odd.` : `It crosses, because the multiplicity ${ks[i]} is even.`,
           `It does neither: ${m(`x = ${zs[i]}`)} is a vertical asymptote.`,
-          `It crosses, because ${m(`x = ${zs[i]}`)} is a zero.`,
-        ].filter((w) => (crosses ? !w.includes("is even") : !w.includes("is odd"))),
+          crosses ? `It touches and turns back, because ${m(`x = ${zs[i]}`)} is a repeated zero.` : `It crosses, because every zero is an ${m("x")}-intercept.`,
+        ],
       });
     },
   },
@@ -167,7 +166,7 @@ const l5 = lessonTemplates("pc.l5", "pc-polynomial-graphs", [
     difficulty: 2,
     type: "mc",
     generate: (r) => {
-      const zs = distinct(r, 3, -8, 8, [0]);
+      const zs = distinctAbs(r, 3, 1, 8);
       const a = r.pick([1, -1, 2]);
       const neg = zs.map((z) => -z);
       const facs = (vals: number[]) => vals.map((v) => fac(v)).join("");
@@ -370,7 +369,7 @@ const l6 = lessonTemplates("pc.l6", "pc-polynomial-division", [
       return numQ({
         prompt: `For what value of ${m("k")} is ${m(bin(c))} a factor of ${m(p)}?`,
         answer: k,
-        display: `${m(`p(${c}) = ${known} ${c > 0 ? "+" : "-"} ${Math.abs(c) === 1 ? "" : Math.abs(c)}k = 0`)}, so ${m(`k = ${k}`)}`,
+        display: `${m(`p(${c}) = ${known === 0 ? lead(c) : `${known} ${c > 0 ? "+" : "-"} ${Math.abs(c) === 1 ? "" : Math.abs(c)}`}k = 0`)}, so ${m(`k = ${k}`)}`,
       });
     },
   },
@@ -437,7 +436,7 @@ const l6 = lessonTemplates("pc.l6", "pc-polynomial-division", [
       return numQ({
         prompt: `When ${m(`x^2 + kx ${plusMinus(d)}`)} is divided by ${m(bin(c))}, the remainder is ${m(R)}. Find ${m("k")}.`,
         answer: k,
-        display: `${m(`${paren(c)}^2 + ${paren(c)}k ${plusMinus(d)} = ${R}`)}, so ${m(`k = ${k}`)}`,
+        display: `${m(`${paren(c)}^2 + ${c === 1 ? "" : paren(c)}k ${plusMinus(d)} = ${R}`)}, so ${m(`k = ${k}`)}`,
       });
     },
   },
@@ -446,7 +445,7 @@ const l6 = lessonTemplates("pc.l6", "pc-polynomial-division", [
     difficulty: 2,
     type: "mc",
     generate: (r) => {
-      const [c, s, t] = distinct(r, 3, -6, 6);
+      const [c, s, t] = distinctAbs(r, 3, 1, 6);
       const coeffs = fromRoots([c, s, t]);
       const f = (vals: number[]) => m(vals.map((v) => fac(v)).join(""));
       return mcQ(r, {
@@ -466,7 +465,7 @@ const l6 = lessonTemplates("pc.l6", "pc-polynomial-division", [
       const { q, r: rem } = synth(coeffs, c);
       return writtenQ({
         prompt: `Divide ${m(`p(x) = ${poly(coeffs)}`)} by ${m(bin(c))}, then find ${m(`p(${c})`)}. Explain why the two results are connected.`,
-        model: `${m(`p(x) = (${bin(c)})(${poly(q)}) ${plusMinus(rem)}`)}, so the remainder is ${m(rem)}, and ${m(`p(${c}) = ${rem}`)}. Substituting ${m(`x = ${c}`)} into ${m(`p(x) = (${bin(c)})q(x) + r`)} makes the first term 0, leaving ${m("p(c) = r")}.`,
+        model: `${m(`p(x) = (${bin(c)})(${poly(q)})${rem === 0 ? "" : ` ${plusMinus(rem)}`}`)}, so the remainder is ${m(rem)}, and ${m(`p(${c}) = ${rem}`)}. Substituting ${m(`x = ${c}`)} into ${m(`p(x) = (${bin(c)})q(x) + r`)} makes the first term 0, leaving ${m("p(c) = r")}.`,
         rubric: "1 point: correct quotient and remainder, and matching p(c). 1 point: explains using p(x) = (x - c)q(x) + r.",
       });
     },
