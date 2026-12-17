@@ -57,6 +57,20 @@ describe("calculus course", () => {
   });
 });
 
+describe("calculus templates are robust", () => {
+  // Rare seeds can collapse distractors or divide by zero; sweep many versions of every question.
+  it("generate thousands of valid versions each", () => {
+    for (const t of calculusQuestions) {
+      for (let seed = 1; seed <= 3000; seed++) {
+        const q = t.generate(new Rng(seed * 2654435761));
+        if (q.choices) expect(new Set(q.choices).size, `${t.id} seed ${seed}`).toBe(q.choices.length);
+        const text = [q.prompt, q.answerDisplay, ...(q.choices ?? []), ...(q.solution ?? [])].join(" ");
+        expect(text, `${t.id} seed ${seed}`).not.toMatch(/NaN|undefined|Infinity|\+ -|- -/);
+      }
+    }
+  }, 60_000);
+});
+
 describe("calculus answers are mathematically correct", () => {
   const derivAt = /^If \\\(f\(x\) = (.*?)\\\), find \\\(f'\((-?\d+)\)\\\)\.$/;
   const whichDeriv = /^If \\\(f\(x\) = (.*?)\\\), which expression is \\\(f'\(x\)\\\)\?$/;

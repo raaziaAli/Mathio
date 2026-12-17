@@ -275,11 +275,17 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
       const b = a + r.int(1, 6);
       return numQ({
         prompt: `The average rate of change of ${m("f(x) = x^2")} on ${m(`[${a}, b]`)} is ${m(a + b)}. Find ${m("b")}, where ${m(`b > ${a}`)}.`,
-        solution: [
-          `The average rate of change of ${m("x^2")} on ${m(`[${a}, b]`)} is ${m(`\\frac{b^2 - ${a * a}}{${xm(a, "b")}}`)}.`,
-          `Factor the difference of squares: ${m(`\\frac{(${xm(a, "b")})(${xm(-a, "b")})}{${xm(a, "b")}} = ${xm(-a, "b")}`)}.`,
-          `Set ${m(`${xm(-a, "b")} = ${a + b}`)}, so ${m(`b = ${b}`)}.`,
-        ],
+        solution:
+          a === 0
+            ? [
+                `The average rate of change of ${m("x^2")} on ${m("[0, b]")} is ${m("\\frac{b^2 - 0}{b - 0} = \\frac{b^2}{b} = b")}.`,
+                `It equals ${m(b)}, so ${m(`b = ${b}`)}.`,
+              ]
+            : [
+                `The average rate of change of ${m("x^2")} on ${m(`[${a}, b]`)} is ${m(`\\frac{b^2 - ${a * a}}{${xm(a, "b")}}`)}.`,
+                `Factor the difference of squares: ${m(`\\frac{(${xm(a, "b")})(${xm(-a, "b")})}{${xm(a, "b")}} = ${xm(-a, "b")}`)}.`,
+                `Set ${m(`${xm(-a, "b")} = ${a + b}`)} and solve: ${m(`b = ${b}`)}.`,
+              ],
         answer: b,
         display: m(`\\frac{b^2 - ${a * a}}{${xm(a, "b")}} = ${xm(-a, "b")} = ${a + b}`) + `, so ${m(`b = ${b}`)}`,
       });
@@ -760,17 +766,24 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
     type: "numeric",
     generate: (r) => {
       const a = r.nonzero(-6, 6);
-      const oneOverA = a > 0 ? `\\frac{1}{${a}}` : `\\frac{1}{${-a}}`;
+      const n = Math.abs(a);
+      const oneOverA = n === 1 ? "1" : `\\frac{1}{${n}}`;
       const top = a > 0 ? `\\frac{1}{x} - ${oneOverA}` : `\\frac{1}{x} + ${oneOverA}`;
       return numQ({
         prompt: `Find ${m(lim(a, `\\frac{${top}}{${xm(a)}}`))}.`,
         solution: [
-          `Combine the fractions on top over the common denominator ${m(coef(a))}: ${m(`\\frac{1}{x} - \\frac{1}{${pr(a)}} = \\frac{${a} - x}{${coef(a)}}`)}.`,
-          `Since ${m(`${a} - x = -(${xm(a)})`)}, dividing by ${m(xm(a))} leaves ${m(`\\frac{-1}{${coef(a)}}`)}.`,
-          `Substitute: ${m(`\\frac{-1}{${pr(a)}(${a})} = ${frac(-1, a * a)}`)}.`,
+          a > 0
+            ? `Combine the fractions on top over the common denominator ${m(coef(n))}: ${m(`${top} = \\frac{${n} - x}{${coef(n)}}`)}.`
+            : `Combine the fractions on top over the common denominator ${m(coef(n))}: ${m(`${top} = \\frac{${n} + x}{${coef(n)}}`)}.`,
+          a > 0
+            ? `Since ${m(`${n} - x = -(${xm(a)})`)}, dividing by ${m(xm(a))} leaves ${m(`\\frac{-1}{${coef(n)}}`)}.`
+            : `Since ${m(`${n} + x = ${xm(a)}`)}, dividing by ${m(xm(a))} leaves ${m(`\\frac{1}{${coef(n)}}`)}.`,
+          a > 0
+            ? `Substitute ${m(`x = ${a}`)}: ${m(`\\frac{-1}{${n} \\cdot ${n}} = ${frac(-1, a * a)}`)}.`
+            : `Substitute ${m(`x = ${a}`)}: ${m(`\\frac{1}{${n} \\cdot (${a})} = ${frac(-1, a * a)}`)}.`,
         ],
         answer: fracText(-1, a * a),
-        display: m(`\\lim_{x \\to ${a}} \\frac{-1}{${coef(a)}} = ${frac(-1, a * a)}`),
+        display: m(`\\lim_{x \\to ${a}} ${a > 0 ? "\\frac{-1}" : "\\frac{1}"}{${coef(n)}} = ${frac(-1, a * a)}`),
       });
     },
   },
@@ -918,7 +931,9 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
         prompt: `Find the value of ${m("k")} that makes ${m(piecewise("x^2 + k", right, c))} continuous everywhere.`,
         solution: [
           `The pieces must meet at ${m(`x = ${c}`)}: ${m(`(${c})^2 + k = k(${c}) ${sgn(d)}`)}.`,
-          `Collect the ${m("k")} terms: ${m(`${coef(1 - c, "k")} = ${d - c * c}`)}, so ${m(`k = ${k}`)}.`,
+          c === 0
+            ? `Simplify: ${m(`k = ${d}`)}.`
+            : `Collect the ${m("k")} terms: ${m(`${coef(1 - c, "k")} = ${d - c * c}`)}, so ${m(`k = ${k}`)}.`,
         ],
         answer: k,
       });

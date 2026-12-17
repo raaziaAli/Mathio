@@ -1,5 +1,5 @@
 import { lessonTemplates, mcQ, numQ, writtenQ } from "@/lib/questions/builders";
-import { frac, fracText, lin, m, num } from "@/lib/questions/format";
+import { coef, frac, fracText, lin, m, num } from "@/lib/questions/format";
 import type { Rng } from "@/lib/questions/rng";
 import type { QuestionTemplate } from "@/lib/questions/types";
 import { derivPoly, evalPoly, fracSteps, mulPoly, plusExpr, poly, pr, sgn, subst, type Term, xm } from "./helpers";
@@ -109,7 +109,7 @@ const l5 = lessonTemplates("calc.l5", "calc-derivative-definition", [
           "Do not let h go to 0 yet: the question asks for the difference quotient itself, not its limit.",
         ],
         correct: m(correct),
-        wrong: [m(lin(2 * p, q)), m(`${2 * p}x + h ${sgn(q)}`), m(`${p}x ${hTerm(p)} ${sgn(q)}`), m(`${2 * p}x ${hTerm(2 * p)} ${sgn(q)}`)],
+        wrong: [m(lin(2 * p, q)), m(`${2 * p}x + h ${sgn(q)}`), m(`${coef(p)} ${hTerm(p)} ${sgn(q)}`), m(`${2 * p}x ${hTerm(2 * p)} ${sgn(q)}`)],
       });
     },
   },
@@ -150,7 +150,7 @@ const l5 = lessonTemplates("calc.l5", "calc-derivative-definition", [
         solution: [
           `This is ${m(`\\lim_{h \\to 0} \\frac{f(${a} + h) - f(${a})}{h}`)} for ${m(`f(x) = x^{${n}}`)}, which is ${m(`f'(${a})`)}.`,
           `Expand: ${m(`(${a} + h)^{${n}} - ${pr(a ** n)} = ${poly(Array.from({ length: n }, (_, i) => [binom(n, i + 1) * a ** (n - i - 1), i + 1] as Term), "h")}`)}.`,
-          `Divide by ${m("h")} and let ${m("h \\to 0")}: only the first term survives, ${m(n * a ** (n - 1))}.`,
+          `Divide by ${m("h")} and let ${m("h \\to 0")}: the terms with ${m("h")} vanish and only the constant term ${m(n * a ** (n - 1))} is left. That is the limit.`,
         ],
         answer: n * a ** (n - 1),
       });
@@ -561,10 +561,11 @@ const l6 = lessonTemplates("calc.l6", "calc-power-rule", [
     difficulty: 2,
     type: "numeric",
     generate: (r) => {
-      const fixed = r.int(2, 9) * 100;
-      const v = r.int(4, 20);
-      const k = r.pick([0.01, 0.02, 0.05]);
-      const x = r.int(2, 8) * 50;
+      // Realistic bakery numbers: marginal cost stays between $1 and $7 a loaf.
+      const fixed = r.int(4, 20) * 10;
+      const v = r.int(1, 3);
+      const k = r.pick([0.001, 0.002, 0.004]);
+      const x = r.int(1, 8) * 50;
       return numQ({
         prompt: `A bakery's cost to make ${m("x")} loaves of bread is ${m(`C(x) = ${fixed} + ${v}x + ${k}x^2`)} dollars. Find ${m(`C'(${x})`)}, the marginal cost in dollars per loaf when ${x} loaves are made.`,
         solution: [
@@ -1019,7 +1020,7 @@ const l8 = lessonTemplates("calc.l8", "calc-tangents-motion", [
           `Point-slope form: ${m(`y ${sgn(-y0)} = ${s}(${xm(a)})`)}, which simplifies to ${m(`y = ${lin(s, y0 - s * a)}`)}.`,
         ],
         correct: m(`y = ${lin(s, y0 - s * a)}`),
-        wrong: [m(`y = ${lin(s, y0)}`), m(`y = ${lin(y0, s)}`), m(`y = ${lin(s, y0 + s * a)}`), m(`y = ${lin(s + 1, y0 - (s + 1) * a)}`)],
+        wrong: [m(`y = ${lin(s, y0)}`), m(`y = ${lin(y0, s)}`), m(`y = ${lin(s, y0 + s * a)}`), m(`y = ${lin(s + 1, y0 - (s + 1) * a)}`), m(`x = ${a}`), m(`y = ${lin(-s - 2, y0 + (s + 2) * a)}`)],
       });
     },
   },
@@ -1098,7 +1099,7 @@ const l8 = lessonTemplates("calc.l8", "calc-tangents-motion", [
     },
   },
   {
-    skill: "Average velocity versus instantaneous velocity",
+    skill: "Average or instantaneous velocity",
     difficulty: 2,
     type: "numeric",
     generate: (r) => {
