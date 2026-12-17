@@ -3,14 +3,14 @@ import type { GeneratedQuestion } from "./types";
 /**
  * Parse a student's numeric answer. Accepts integers, decimals, fractions
  * ("-3/4", "3 / 4"), mixed numbers ("1 1/2"), and a leading "x =" style
- * assignment. Thousands separators and a leading dollar sign are ignored.
+ * assignment. Thousands separators, a leading dollar sign and a trailing percent sign are ignored.
  * Returns null when the input is not a number.
  */
 export function parseNumber(input: string): number | null {
   let s = input.trim().toLowerCase();
   s = s.replace(/^[a-z]\s*(\([a-z0-9]+\))?\s*=\s*/, ""); // "x = 4", "f(3) = 4"
   s = s.replace(/^\$/, "").replace(/,(?=\d{3}\b)/g, "");
-  s = s.replace(/−/g, "-").trim();
+  s = s.replace(/−/g, "-").replace(/\s*%$/, "").trim(); // "35%" -> "35"
   if (s === "") return null;
 
   const decimal = /^[-+]?(\d+\.?\d*|\.\d+)$/;

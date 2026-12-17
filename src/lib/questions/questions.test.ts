@@ -139,6 +139,8 @@ describe("parseNumber", () => {
     ["f(3) = 10", 10],
     ["$1,250", 1250],
     ["−2", -2],
+    ["35%", 35],
+    ["12.5 %", 12.5],
   ])("parses %s", (input, expected) => {
     expect(parseNumber(input)).toBeCloseTo(expected);
   });
@@ -152,10 +154,17 @@ describe("premade assessments", () => {
   const premades = premadeAssessments();
   const ids = new Set(questionTemplates.map((t) => t.id));
 
-  it("include homework, quizzes and unit tests", () => {
-    expect(premades.filter((p) => p.kind === "homework").length).toBe(8);
-    expect(premades.filter((p) => p.kind === "quiz").length).toBe(4);
-    expect(premades.filter((p) => p.kind === "test").length).toBe(2);
+  it("include homework, quizzes and unit tests for every course", () => {
+    for (const course of courses) {
+      const mine = premades.filter((p) => p.courseSlug === course.slug);
+      const quizzes = course.units.reduce(
+        (n, u) => n + Math.ceil(course.lessons.filter((l) => l.unit === u.number).length / 2),
+        0,
+      );
+      expect(mine.filter((p) => p.kind === "homework").length, course.slug).toBe(course.lessons.length);
+      expect(mine.filter((p) => p.kind === "quiz").length, course.slug).toBe(quizzes);
+      expect(mine.filter((p) => p.kind === "test").length, course.slug).toBe(course.units.length);
+    }
   });
 
   it("only reference existing templates and are not empty", () => {
