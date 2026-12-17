@@ -311,7 +311,8 @@ function triangleAngleLabel(L: Layout, tri: Pt[], i: number, s: string, arcR: nu
   const a = tri[(i + 1) % 3];
   const b = tri[(i + 2) % 3];
   const bis = unit(add(unit(sub(a, v)), unit(sub(b, v))));
-  const inside = alongCandidates(v, bis, 18, 150).filter((q) => inWedge(v, a, b, q) && insidePolygon(tri, q));
+  // Past about 70 px a label reads as belonging to the middle of the triangle, not the angle.
+  const inside = alongCandidates(v, bis, 18, 70).filter((q) => inWedge(v, a, b, q) && insidePolygon(tri, q));
   const best = inside.length ? L.pick(inside, s, SIZE) : { p: v, cost: Infinity };
   if (best.cost === 0) return L.place(best.p, s, { size: SIZE });
   const target = add(v, scale(bis, arcR + 2));
