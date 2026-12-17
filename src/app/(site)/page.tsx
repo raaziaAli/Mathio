@@ -16,6 +16,14 @@ const features = [
     body: "Questions are generated from templates, so \"New version\" gives every question new numbers with the same skill and difficulty. Great for retakes and makeup tests.",
   },
   {
+    title: "Practice that builds real understanding",
+    body: "Students practice any lesson on their own with instant feedback and a step-by-step worked solution. Miss a question and the next one practices the same idea with new numbers, until they get five in a row.",
+  },
+  {
+    title: "A different version for every student",
+    body: "Turn it on and each student gets the same skills with their own numbers, so copying a neighbor's answers doesn't work. Answer keys follow each student automatically.",
+  },
+  {
     title: "Auto-graded, with answer keys",
     body: "Share a link or QR code and students answer on any device. Multiple choice and numeric answers grade themselves; you grade show-your-work questions with a rubric.",
   },

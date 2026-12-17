@@ -1,6 +1,7 @@
 import { lessonTemplates, mcQ, numQ, writtenQ } from "@/lib/questions/builders";
-import { coef, frac, fracText, lin, linFrac, m, money, paren, plusTerm } from "@/lib/questions/format";
+import { coef, frac, fracText, lin, linFrac, m, money, paren, plusMinus, plusTerm } from "@/lib/questions/format";
 import type { Rng } from "@/lib/questions/rng";
+import { linearSteps } from "@/lib/questions/steps";
 import type { QuestionTemplate } from "@/lib/questions/types";
 
 const pt = (x: number, y: number) => `(${x}, ${y})`;
@@ -24,7 +25,7 @@ const l5 = lessonTemplates("a1.l5", "functions", [
       const a = r.nonzero(-7, 7);
       const b = r.nonzero(-12, 12);
       const v = r.nonzero(-6, 6);
-      return numQ({ prompt: `If ${m(`f(x) = ${lin(a, b)}`)}, find ${m(`f(${v})`)}.`, answer: a * v + b });
+      return numQ({ prompt: `If ${m(`f(x) = ${lin(a, b)}`)}, find ${m(`f(${v})`)}.`, answer: a * v + b, solution: [`Replace every ${m("x")} with ${m(v)}: ${m(`f(${v}) = ${a}(${v}) ${plusMinus(b)} = ${a * v + b}`)}`] });
     },
   },
   {
@@ -38,6 +39,7 @@ const l5 = lessonTemplates("a1.l5", "functions", [
       return numQ({
         prompt: `If ${m(`g(x) = ${coef(a, "x^2")} ${c >= 0 ? "+" : "-"} ${Math.abs(c)}`)}, find ${m(`g(${v})`)}.`,
         answer: a * v * v + c,
+        solution: [`Replace ${m("x")} with ${m(v)} and square first: ${m(`g(${v}) = ${a}(${v})^2 ${plusMinus(c)} = ${a}(${v * v}) ${plusMinus(c)} = ${a * v * v + c}`)}`],
       });
     },
   },
@@ -53,6 +55,7 @@ const l5 = lessonTemplates("a1.l5", "functions", [
         prompt: `If ${m(`f(x) = ${lin(a, b)}`)}, find the value of ${m("x")} for which ${m(`f(x) = ${a * x + b}`)}.`,
         answer: x,
         display: m(`x = ${x}`),
+        solution: [`Set the rule equal to the output: ${m(`${lin(a, b)} = ${a * x + b}`)}`, ...linearSteps(a, b, 0, a * x + b)],
       });
     },
   },
@@ -275,6 +278,7 @@ const l6 = lessonTemplates("a1.l6", "slope", [
         answer: fracText(y2 - y1, x2 - x1),
         display: m(`m = \\frac{${y2} - ${paren(y1)}}{${x2} - ${paren(x1)}} = ${frac(y2 - y1, x2 - x1)}`),
         tolerance: 0.01,
+        solution: [`Slope is change in ${m("y")} over change in ${m("x")}: ${m(`m = \\frac{y_2 - y_1}{x_2 - x_1}`)}`, `${m(`m = \\frac{${y2} - ${paren(y1)}}{${x2} - ${paren(x1)}} = \\frac{${y2 - y1}}{${x2 - x1}} = ${frac(y2 - y1, x2 - x1)}`)}`],
       });
     },
   },
@@ -361,6 +365,7 @@ const l6 = lessonTemplates("a1.l6", "slope", [
         prompt: `A line with slope ${m(mm)} passes through ${m(pt(x1, y1))} and ${m(`(${x2}, k)`)}. Find ${m("k")}.`,
         answer: y2,
         display: m(`k = ${y2}`),
+        solution: [`Use the slope formula: ${m(`\\frac{k - ${paren(y1)}}{${x2} - ${paren(x1)}} = ${mm}`)}`, `Multiply both sides by ${m(x2 - x1)}: ${m(`k - ${paren(y1)} = ${mm * (x2 - x1)}`)}`, `So ${m(`k = ${y2}`)}`],
       });
     },
   },
@@ -476,6 +481,7 @@ const l7 = lessonTemplates("a1.l7", "slope-intercept", [
         answer: fracText(-A, B),
         display: m(frac(-A, B)),
         tolerance: 0.01,
+        solution: [`Solve for ${m("y")}: move the ${m("x")}-term to the other side, ${m(`${coef(B, "y")} = ${coef(-A)} ${plusMinus(C)}`)}, then divide every term by ${m(B)}`, `The coefficient of ${m("x")} is ${m(`\\frac{${-A}}{${B}} = ${frac(-A, B)}`)}`],
       });
     },
   },
@@ -490,6 +496,7 @@ const l7 = lessonTemplates("a1.l7", "slope-intercept", [
       return numQ({
         prompt: `What is the ${m("y")}-intercept of the line ${m(`${coef(A)} ${plusTerm(B, "y")} = ${C}`)}?`,
         answer: C / B,
+        solution: [`Solve for ${m("y")}: ${m(`${coef(B, "y")} = ${coef(-A)} ${plusMinus(C)}`)}`, `Divide every term by ${m(B)}. The constant term is ${m(`\\frac{${C}}{${B}} = ${C / B}`)}`],
       });
     },
   },
@@ -627,6 +634,7 @@ const l7 = lessonTemplates("a1.l7", "slope-intercept", [
         prompt: `Find the ${m("x")}-intercept of ${m(`y = ${lin(a, b)}`)}. (Give the ${m("x")}-value.)`,
         answer: x0,
         display: `${m(x0)}, the point ${m(pt(x0, 0))}`,
+        solution: [`The ${m("x")}-intercept is where ${m("y = 0")}: ${m(`0 = ${lin(a, b)}`)}`, ...linearSteps(a, b, 0, 0)],
       });
     },
   },
@@ -675,6 +683,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
       return numQ({
         prompt: `A line with slope ${m(mm)} passes through ${m(pt(x, mm * x + b))}. Its equation is ${m("y = mx + b")}. What is ${m("b")}?`,
         answer: b,
+        solution: [`Substitute the slope and the point into ${m("y = mx + b")}: ${m(`${mm * x + b} = ${mm}(${x}) + b`)}`, `Simplify: ${m(`${mm * x + b} = ${mm * x} + b`)}, so ${m(`b = ${b}`)}`],
       });
     },
   },
@@ -691,6 +700,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
         prompt: `Which is the equation of the line with slope ${m(mm)} through ${m(pt(x, y))}?`,
         correct: m(`y = ${lin(mm, b)}`),
         wrong: [m(`y = ${lin(mm, y)}`), m(`y = ${lin(mm, y + mm * x)}`), m(`y = ${lin(-mm, b)}`)],
+        solution: [`Substitute into ${m("y = mx + b")}: ${m(`${y} = ${mm}(${x}) + b`)}`, `Solve for ${m("b")}: ${m(`b = ${y} - ${paren(mm * x)} = ${b}`)}`, `So the line is ${m(`y = ${lin(mm, b)}`)}`],
       });
     },
   },
@@ -707,6 +717,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
         prompt: `Which is the equation of the line through ${m(pt(x1, mm * x1 + b))} and ${m(pt(x2, mm * x2 + b))}?`,
         correct: m(`y = ${lin(mm, b)}`),
         wrong: [m(`y = ${lin(-mm, b)}`), m(`y = ${lin(mm, -b)}`), m(`y = ${lin(b, mm)}`), m(`y = ${lin(mm, b + mm)}`)],
+        solution: [`Slope: ${m(`m = \\frac{${mm * x2 + b} - ${paren(mm * x1 + b)}}{${x2} - ${paren(x1)}} = ${mm}`)}`, `Use ${m(`(${x1}, ${mm * x1 + b})`)} to find ${m("b")}: ${m(`${mm * x1 + b} = ${mm}(${x1}) + b`)}, so ${m(`b = ${b}`)}`, `Equation: ${m(`y = ${lin(mm, b)}`)}`],
       });
     },
   },
@@ -722,6 +733,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
       return numQ({
         prompt: `A line passes through ${m(pt(x1, mm * x1 + b))} and ${m(pt(x2, mm * x2 + b))}. What is its ${m("y")}-intercept?`,
         answer: b,
+        solution: [`Slope: ${m(`m = \\frac{${mm * x2 + b} - ${paren(mm * x1 + b)}}{${x2} - ${x1}} = ${mm}`)}`, `Substitute one point: ${m(`${mm * x1 + b} = ${mm}(${x1}) + b`)}, so ${m(`b = ${b}`)}`],
       });
     },
   },
@@ -803,6 +815,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
         prompt: `Which line is parallel to ${m(`y = ${lin(mm, b0)}`)} and passes through ${m(pt(x, yy))}?`,
         correct: m(`y = ${lin(mm, b)}`),
         wrong: [m(`y = ${lin(mm, yy)}`), m(`y = ${lin(-mm, yy + mm * x)}`), m(`y = ${lin(mm, b0)}`), m(`y = ${lin(mm, yy + mm * x)}`)],
+        solution: [`Parallel lines have the same slope, so ${m(`m = ${mm}`)}`, `Substitute the point: ${m(`${yy} = ${mm}(${x}) + b`)}, so ${m(`b = ${b}`)}`, `Equation: ${m(`y = ${lin(mm, b)}`)}`],
       });
     },
   },
@@ -818,7 +831,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
         { s: `A candle is ${rate * hours} mm tall and burns ${rate} mm per hour.`, u: "hours" },
         { s: `A water jug holds ${rate * hours} cups and a team drinks ${rate} cups per minute.`, u: "minutes" },
       ]);
-      return numQ({ prompt: `${ctx.s} After how many ${ctx.u} will it reach 0?`, answer: hours });
+      return numQ({ prompt: `${ctx.s} After how many ${ctx.u} will it reach 0?`, answer: hours, solution: [`Model: amount ${m(`= ${rate * hours} - ${rate}t`)}`, `Set it to 0: ${m(`${rate}t = ${rate * hours}`)}, so ${m(`t = ${hours}`)}`] });
     },
   },
   {
@@ -851,6 +864,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
         prompt: `Gym A charges $${f1} to join plus $${r1} per month. Gym B charges $${f2} to join plus $${r2} per month. After how many months is the total cost the same?`,
         answer: months,
         display: `${m(`${r1}x + ${f1} = ${r2}x + ${f2}`)}, so ${months} months`,
+        solution: [`Set the two costs equal: ${m(`${r1}x + ${f1} = ${r2}x + ${f2}`)}`, `Subtract ${m(`${r2}x`)} and ${m(f1)}: ${m(`${r1 - r2}x = ${f2 - f1}`)}`, `Divide: ${m(`x = ${months}`)}`],
       });
     },
   },

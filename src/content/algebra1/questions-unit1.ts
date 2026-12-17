@@ -1,5 +1,6 @@
 import { lessonTemplates, mcQ, numQ, writtenQ } from "@/lib/questions/builders";
 import { coef, frac, fracText, lin, m, paren, plusMinus, plusTerm } from "@/lib/questions/format";
+import { inequalitySteps, linearSteps } from "@/lib/questions/steps";
 import type { QuestionTemplate } from "@/lib/questions/types";
 
 const ineq = (op: string, k: string | number) => m(`x ${op} ${k}`);
@@ -17,7 +18,7 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
       const a = r.nonzero(-9, 9, [1, -1]);
       const b = r.nonzero(-12, 12);
       const v = r.nonzero(-6, 6);
-      return numQ({ prompt: `Evaluate ${m(lin(a, b))} when ${m(`x = ${v}`)}.`, answer: a * v + b });
+      return numQ({ prompt: `Evaluate ${m(lin(a, b))} when ${m(`x = ${v}`)}.`, answer: a * v + b, solution: [`Substitute ${m(v)} for ${m("x")}: ${m(`${a}(${v}) ${plusMinus(b)}`)}`, `Multiply first, then add: ${m(`${a * v} ${plusMinus(b)} = ${a * v + b}`)}`] });
     },
   },
   {
@@ -29,7 +30,7 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
       const b = r.nonzero(-6, 6);
       const v = r.nonzero(-5, 5);
       const expr = `${coef(a, "x^2")} ${plusTerm(b)}`;
-      return numQ({ prompt: `Evaluate ${m(expr)} when ${m(`x = ${v}`)}.`, answer: a * v * v + b * v });
+      return numQ({ prompt: `Evaluate ${m(expr)} when ${m(`x = ${v}`)}.`, answer: a * v * v + b * v, solution: [`Substitute ${m(v)} for ${m("x")}: ${m(`${a}(${v})^2 ${plusMinus(b)}(${v})`)}`, `Exponent first: ${m(`(${v})^2 = ${v * v}`)}, so ${m(`${a}(${v * v}) ${plusMinus(b)}(${v}) = ${a * v * v} ${plusMinus(b * v)} = ${a * v * v + b * v}`)}`] });
     },
   },
   {
@@ -44,6 +45,7 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
       return numQ({
         prompt: `Evaluate ${m(`${p}a - ${q}b`)} when ${m(`a = ${a}`)} and ${m(`b = ${b}`)}.`,
         answer: p * a - q * b,
+        solution: [`Substitute: ${m(`${p}(${a}) - ${q}(${b})`)}`, `Multiply: ${m(`${p * a} - ${paren(q * b)} = ${p * a - q * b}`)}`],
       });
     },
   },
@@ -66,6 +68,7 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
           m(lin(a - c, b + d)),
           m(lin(a + b, c + d)),
         ],
+        solution: [`Group the ${m("x")}-terms and the constants: ${m(`(${a} ${plusMinus(c)})x + (${b} ${plusMinus(d)})`)}`, `Add the coefficients: ${m(lin(a + c, b + d))}`],
       });
     },
   },
@@ -80,6 +83,7 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
         prompt: `Which expression is equivalent to ${m(`${k}(x ${plusMinus(c)})`)}?`,
         correct: m(lin(k, k * c)),
         wrong: [m(lin(k, c)), m(lin(1, k * c)), m(lin(k, -k * c)), m(lin(k + c, 0))],
+        solution: [`Multiply ${m(k)} by both terms inside: ${m(`${k} \\cdot x = ${coef(k)}`)} and ${m(`${k} \\cdot ${paren(c)} = ${k * c}`)}`, `So the expression equals ${m(lin(k, k * c))}`],
       });
     },
   },
@@ -95,6 +99,7 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
         prompt: `Simplify ${m(`${k}(x ${plusMinus(c)}) ${plusTerm(d)}`)}.`,
         correct: m(lin(k + d, k * c)),
         wrong: [m(lin(k + d, c)), m(lin(k * d, k * c)), m(lin(1 + d, k * c)), m(lin(k + d, -k * c))],
+        solution: [`Distribute: ${m(`${lin(k, k * c)} ${plusTerm(d)}`)}`, `Combine the ${m("x")}-terms: ${m(lin(k + d, k * c))}`],
       });
     },
   },
@@ -178,6 +183,7 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
         prompt: `Which expression is equivalent to ${m(`${k}(${a}x - ${b}) + ${c}x`)}?`,
         correct: m(lin(k * a + c, -k * b)),
         wrong: [m(lin(k * a + c, -b)), m(lin(k * a + k * c, -k * b)), m(lin(a + c, -k * b)), m(lin(k * a + c, k * b))],
+        solution: [`Distribute: ${m(`${lin(k * a, -k * b)} + ${c}x`)}`, `Combine the ${m("x")}-terms: ${m(lin(k * a + c, -k * b))}`],
       });
     },
   },
@@ -208,6 +214,7 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
         prompt: `A rectangle has length ${m(`x + ${a}`)} and width ${m(w)}. Which expression gives its perimeter?`,
         correct: m(lin(2, 2 * a + 2 * w)),
         wrong: [m(lin(1, a + w)), m(lin(w, a * w)), m(lin(2, a + 2 * w)), m(lin(4, a + w))],
+        solution: [`Perimeter is the sum of all four sides: ${m(`2(x + ${a}) + 2(${w})`)}`, `Distribute and combine: ${m(`2x + ${2 * a} + ${2 * w} = ${lin(2, 2 * a + 2 * w)}`)}`],
       });
     },
   },
@@ -222,7 +229,7 @@ const l2 = lessonTemplates("a1.l2", "two-step-equations", [
     generate: (r) => {
       const x = r.nonzero(-15, 15);
       const a = r.nonzero(-12, 12);
-      return numQ({ prompt: `Solve ${m(`${lin(1, a)} = ${x + a}`)}.`, answer: x, display: m(`x = ${x}`) });
+      return numQ({ prompt: `Solve ${m(`${lin(1, a)} = ${x + a}`)}.`, answer: x, display: m(`x = ${x}`), solution: linearSteps(1, a, 0, x + a) });
     },
   },
   {
@@ -232,7 +239,7 @@ const l2 = lessonTemplates("a1.l2", "two-step-equations", [
     generate: (r) => {
       const x = r.nonzero(-12, 12);
       const a = r.nonzero(-9, 9, [1, -1]);
-      return numQ({ prompt: `Solve ${m(`${a}x = ${a * x}`)}.`, answer: x, display: m(`x = ${x}`) });
+      return numQ({ prompt: `Solve ${m(`${a}x = ${a * x}`)}.`, answer: x, display: m(`x = ${x}`), solution: linearSteps(a, 0, 0, a * x) });
     },
   },
   {
@@ -243,7 +250,7 @@ const l2 = lessonTemplates("a1.l2", "two-step-equations", [
       const x = r.nonzero(-10, 10);
       const a = r.int(2, 9);
       const b = r.nonzero(-15, 15);
-      return numQ({ prompt: `Solve ${m(`${lin(a, b)} = ${a * x + b}`)}.`, answer: x, display: m(`x = ${x}`) });
+      return numQ({ prompt: `Solve ${m(`${lin(a, b)} = ${a * x + b}`)}.`, answer: x, display: m(`x = ${x}`), solution: linearSteps(a, b, 0, a * x + b) });
     },
   },
   {
@@ -259,6 +266,7 @@ const l2 = lessonTemplates("a1.l2", "two-step-equations", [
         prompt: `Solve ${m(`\\frac{x}{${a}} ${plusMinus(b)} = ${q + b}`)}.`,
         answer: x,
         display: m(`x = ${x}`),
+        solution: [`${b > 0 ? "Subtract" : "Add"} ${m(Math.abs(b))} ${b > 0 ? "from" : "to"} both sides: ${m(`\\frac{x}{${a}} = ${q}`)}`, `Multiply both sides by ${m(a)}: ${m(`x = ${x}`)}`, `Check: ${m(`\\frac{${x}}{${a}} ${plusMinus(b)} = ${q + b}`)} ✓`],
       });
     },
   },
@@ -270,7 +278,7 @@ const l2 = lessonTemplates("a1.l2", "two-step-equations", [
       const x = r.nonzero(-10, 10);
       const a = -r.int(2, 9);
       const b = r.nonzero(-15, 15);
-      return numQ({ prompt: `Solve ${m(`${lin(a, b)} = ${a * x + b}`)}.`, answer: x, display: m(`x = ${x}`) });
+      return numQ({ prompt: `Solve ${m(`${lin(a, b)} = ${a * x + b}`)}.`, answer: x, display: m(`x = ${x}`), solution: linearSteps(a, b, 0, a * x + b) });
     },
   },
   {
@@ -285,6 +293,7 @@ const l2 = lessonTemplates("a1.l2", "two-step-equations", [
         prompt: `Solve ${m(`${a}(x ${plusMinus(b)}) = ${a * (x + b)}`)}.`,
         answer: x,
         display: m(`x = ${x}`),
+        solution: linearSteps(a, a * b, 0, a * (x + b), [`Distribute ${m(a)}: ${m(`${lin(a, a * b)} = ${a * (x + b)}`)}`]),
       });
     },
   },
@@ -302,6 +311,7 @@ const l2 = lessonTemplates("a1.l2", "two-step-equations", [
         answer: fracText(n, a),
         display: m(`x = ${frac(n, a)}`),
         tolerance: 0.01,
+        solution: linearSteps(a, b, 0, n + b),
       });
     },
   },
@@ -318,6 +328,7 @@ const l2 = lessonTemplates("a1.l2", "two-step-equations", [
         prompt: `${ctx} charges a $${fee} visit fee plus $${rate} per hour. A bill came to $${fee + rate * h}. How many hours did the job take?`,
         answer: h,
         display: `${m(`${rate}h + ${fee} = ${fee + rate * h}`)}, so ${h} hours`,
+        solution: [`Let ${m("h")} be the number of hours. Fee plus hourly charges equals the bill: ${m(`${rate}h + ${fee} = ${fee + rate * h}`)}`, ...linearSteps(rate, fee, 0, fee + rate * h).slice(0, -1).map((st) => st.replace(/x/g, "h"))],
       });
     },
   },
@@ -334,6 +345,7 @@ const l2 = lessonTemplates("a1.l2", "two-step-equations", [
       return numQ({
         prompt: `I think of a number, multiply it by ${a}, then ${add ? `add ${b}` : `subtract ${b}`}. The result is ${result}. What was my number?`,
         answer: x,
+        solution: [`Write the puzzle as an equation: ${m(`${a}n ${add ? "+" : "-"} ${b} = ${result}`)}`, `Undo the steps in reverse order: ${add ? `subtract ${b}` : `add ${b}`} to get ${m(`${a}n = ${a * x}`)}, then divide by ${a}: ${m(`n = ${x}`)}`],
       });
     },
   },
@@ -393,7 +405,7 @@ const l2 = lessonTemplates("a1.l2", "two-step-equations", [
     generate: (r) => {
       const a = r.int(2, 9);
       const q = r.nonzero(-12, 12);
-      return numQ({ prompt: `Solve ${m(`\\frac{x}{${a}} = ${q}`)}.`, answer: a * q, display: m(`x = ${a * q}`) });
+      return numQ({ prompt: `Solve ${m(`\\frac{x}{${a}} = ${q}`)}.`, answer: a * q, display: m(`x = ${a * q}`), solution: [`Multiply both sides by ${m(a)} to undo the division: ${m(`x = ${a} \\cdot ${paren(q)} = ${a * q}`)}`] });
     },
   },
   {
@@ -409,6 +421,7 @@ const l2 = lessonTemplates("a1.l2", "two-step-equations", [
         answer: x,
         display: m(`x = ${x}`),
         tolerance: 0.01,
+        solution: linearSteps(a, b, 0, a * x + b),
       });
     },
   },
@@ -426,7 +439,7 @@ const l3 = lessonTemplates("a1.l3", "variables-both-sides", [
       const c = r.nonzero(-8, 8, [a, 0]);
       const b = r.nonzero(-15, 15);
       const d = (a - c) * x + b;
-      return numQ({ prompt: `Solve ${m(`${lin(a, b)} = ${lin(c, d)}`)}.`, answer: x, display: m(`x = ${x}`) });
+      return numQ({ prompt: `Solve ${m(`${lin(a, b)} = ${lin(c, d)}`)}.`, answer: x, display: m(`x = ${x}`), solution: linearSteps(a, b, c, d) });
     },
   },
   {
@@ -443,6 +456,7 @@ const l3 = lessonTemplates("a1.l3", "variables-both-sides", [
         prompt: `Solve ${m(`${k}(x ${plusMinus(b)}) = ${lin(c, d)}`)}.`,
         answer: x,
         display: m(`x = ${x}`),
+        solution: linearSteps(k, k * b, c, d, [`Distribute ${m(k)}: ${m(`${lin(k, k * b)} = ${lin(c, d)}`)}`]),
       });
     },
   },
@@ -461,6 +475,7 @@ const l3 = lessonTemplates("a1.l3", "variables-both-sides", [
         prompt: `Solve ${m(`${a}(x ${plusMinus(b)}) ${plusTerm(c)} = ${lin(d, e)}`)}.`,
         answer: x,
         display: m(`x = ${x}`),
+        solution: linearSteps(a + c, a * b, d, e, [`Distribute and combine like terms on the left: ${m(`${lin(a + c, a * b)} = ${lin(d, e)}`)}`]),
       });
     },
   },
@@ -501,6 +516,7 @@ const l3 = lessonTemplates("a1.l3", "variables-both-sides", [
         prompt: `Plan A costs $${a} per month. Plan B costs a $${fee} sign-up fee plus $${b} per month. After how many months do the plans cost the same?`,
         answer: months,
         display: `${m(`${a}m = ${b}m + ${fee}`)}, so ${months} months`,
+        solution: [`Write each plan's cost after ${m("m")} months and set them equal: ${m(`${a}m = ${b}m + ${fee}`)}`, `Subtract ${m(`${b}m`)}: ${m(`${a - b}m = ${fee}`)}`, `Divide by ${a - b}: ${m(`m = ${months}`)}`],
       });
     },
   },
@@ -521,6 +537,7 @@ const l3 = lessonTemplates("a1.l3", "variables-both-sides", [
         answer: fracText(n, diff),
         display: m(`x = ${frac(n, diff)}`),
         tolerance: 0.01,
+        solution: linearSteps(a, b, c, d),
       });
     },
   },
@@ -593,6 +610,7 @@ const l3 = lessonTemplates("a1.l3", "variables-both-sides", [
         answer: x,
         display: m(`x = ${x}`),
         tolerance: 0.01,
+        solution: linearSteps(a, b, c, d),
       });
     },
   },
@@ -610,6 +628,7 @@ const l3 = lessonTemplates("a1.l3", "variables-both-sides", [
         prompt: `Candle A is ${h1} cm tall and burns ${r1} cm per hour. Candle B is ${h2} cm tall and burns ${r2} cm per hour. After how many hours will they be the same height?`,
         answer: t,
         display: `${m(`${h1} - ${r1}t = ${h2} - ${r2}t`)}, so ${t} hours`,
+        solution: [`Height of each candle after ${m("t")} hours: A is ${m(`${h1} - ${r1}t`)}, B is ${m(`${h2} - ${r2}t`)}`, `Set them equal and collect ${m("t")} on one side: ${m(`${h1 - h2} = ${r1 - r2}t`)}`, `Divide: ${m(`t = ${t}`)}`],
       });
     },
   },
@@ -637,6 +656,7 @@ const l4 = lessonTemplates("a1.l4", "inequalities", [
         prompt: `Solve ${m(`${lin(a, b)} ${op} ${a * x + b}`)}.`,
         correct: ineq(s.op, s.k),
         wrong: [ineq(FLIP[s.op], s.k), ineq(s.op, -x), ineq(FLIP[s.op], -x), ineq(s.op, x + b)],
+        solution: inequalitySteps(a, b, a * x + b, op, FLIP[op]),
       });
     },
   },
@@ -655,6 +675,7 @@ const l4 = lessonTemplates("a1.l4", "inequalities", [
         correct: ineq(s.op, s.k),
         wrong: [ineq(op, s.k), ineq(s.op, -x), ineq(op, -x)],
         explain: "the sign reverses when dividing by a negative",
+        solution: inequalitySteps(a, b, a * x + b, op, FLIP[op]),
       });
     },
   },
@@ -676,6 +697,7 @@ const l4 = lessonTemplates("a1.l4", "inequalities", [
         prompt: `${ctx.start} $${budget} ${ctx.cap}. There is a fixed cost of $${fixed}, and ${ctx.item} cost $${price} ${ctx.per}. What is the greatest number of ${ctx.item} that can be bought?`,
         answer: max,
         display: `${m(`${price}n + ${fixed} \\le ${budget}`)}, so ${max}`,
+        solution: [`Write an inequality: ${m(`${price}n + ${fixed} \\le ${budget}`)}`, `Subtract ${fixed}: ${m(`${price}n \\le ${budget - fixed}`)}`, `Divide by ${price}: ${m(`n \\le ${Math.round(((budget - fixed) / price) * 100) / 100}`)}`, `You can't buy part of one, so the greatest whole number is ${max}.`],
       });
     },
   },
@@ -698,6 +720,7 @@ const l4 = lessonTemplates("a1.l4", "inequalities", [
         prompt: `A team needs at least $${goal}. They already have $${have} and earn $${per} for each ${ctx.each}. What is the least number of ${ctx.plural} needed to reach the goal?`,
         answer: min,
         display: `${m(`${per}j + ${have} \\ge ${goal}`)}, so ${min}`,
+        solution: [`Write an inequality: ${m(`${per}j + ${have} \\ge ${goal}`)}`, `Subtract ${have}: ${m(`${per}j \\ge ${goal - have}`)}`, `Divide by ${per}: ${m(`j \\ge ${Math.round(((goal - have) / per) * 100) / 100}`)}`, `Round up to a whole number, since rounding down would fall short: ${min}.`],
       });
     },
   },
@@ -776,6 +799,7 @@ const l4 = lessonTemplates("a1.l4", "inequalities", [
         prompt: `Solve ${m(`${k}(x ${plusMinus(b)}) ${op} ${rhs}`)}.`,
         correct: ineq(s.op, s.k),
         wrong: [ineq(FLIP[s.op], s.k), ineq(s.op, x + 2 * b), ineq(FLIP[s.op], -x)],
+        solution: inequalitySteps(k, k * b, rhs, op, FLIP[op], [`Distribute ${m(k)}: ${m(`${lin(k, k * b)} ${op} ${rhs}`)}`]),
       });
     },
   },
@@ -811,6 +835,7 @@ const l4 = lessonTemplates("a1.l4", "inequalities", [
         prompt: `Solve ${m(`${lin(a, b)} ${op} ${lin(c, d)}`)}.`,
         correct: ineq(s.op, s.k),
         wrong: [ineq(FLIP[s.op], s.k), ineq(s.op, -x), ineq(FLIP[s.op], -x)],
+        solution: inequalitySteps(a - c, b, d, op, FLIP[op], [`${c > 0 ? "Subtract" : "Add"} ${m(`${Math.abs(c)}x`)} ${c > 0 ? "from" : "to"} both sides: ${m(`${lin(a - c, b)} ${op} ${d}`)}`]),
       });
     },
   },
@@ -827,6 +852,7 @@ const l4 = lessonTemplates("a1.l4", "inequalities", [
         prompt: `Solve ${m(`${a}x ${op} ${a * x}`)}.`,
         correct: ineq(s.op, s.k),
         wrong: [ineq(FLIP[s.op], s.k), ineq(s.op, -x), ineq(s.op, a * x)],
+        solution: inequalitySteps(a, 0, a * x, op, FLIP[op]),
       });
     },
   },

@@ -8,6 +8,7 @@ export const metadata: Metadata = { title: "New assessment" };
 
 const groups: { kind: PremadeKind; title: string }[] = [
   { kind: "test", title: "Unit tests" },
+  { kind: "review", title: "Unit reviews" },
   { kind: "quiz", title: "Quizzes" },
   { kind: "homework", title: "Homework" },
 ];

@@ -15,6 +15,9 @@ export async function SiteHeader() {
           <Link href="/courses" className="btn-ghost">
             Courses
           </Link>
+          <Link href="/practice" className="btn-ghost">
+            Practice
+          </Link>
           {teacher ? (
             <>
               <Link href="/dashboard" className="btn-ghost">
