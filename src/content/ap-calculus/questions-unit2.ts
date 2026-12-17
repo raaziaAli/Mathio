@@ -294,7 +294,7 @@ const l6 = lessonTemplates("apc.l6", "apc-differentiability", [
       return mcQ(r, {
         prompt: `Let \\(f(x) = ${f}\\). Which describes \\(f\\) at \\(x = ${a}\\)?`,
         solution: [
-          kind === "corner" ? `An absolute value has slope ${m(-Math.abs(k))} on one side of ${m(a)} and ${m(Math.abs(k))} on the other: the one-sided slopes differ, a corner.` : kind === "cusp" ? `Near ${m(a)}, ${m("x^{2/3}")} has slopes that go to ${m(INF)} on one side and ${m(NEG_INF)} on the other: a cusp.` : kind === "vertical" ? `A cube root is continuous, but its slope grows without bound at ${m(a)} on both sides: a vertical tangent.` : `${m(f)} is a polynomial, so it is differentiable everywhere. Its derivative at ${m(a)} is 0.`,
+          kind === "corner" ? `An absolute value has slope ${m(-Math.abs(k))} on one side of ${m(a)} and ${m(Math.abs(k))} on the other: the one-sided slopes differ, a corner.` : kind === "cusp" ? `Near ${m(a)}, ${m(`(${ax})^{2/3}`)} has slopes that go to ${m(INF)} on one side and ${m(NEG_INF)} on the other: a cusp.` : kind === "vertical" ? `A cube root is continuous, but its slope grows without bound at ${m(a)} on both sides: a vertical tangent.` : `${m(f)} is a polynomial, so it is differentiable everywhere. Its derivative at ${m(a)} is 0.`,
         ],
         correct: KINDS[kind],
         wrong: Object.values(KINDS),
@@ -382,23 +382,31 @@ const l6 = lessonTemplates("apc.l6", "apc-differentiability", [
     difficulty: 1,
     type: "mc",
     generate: (r) => {
-      const [a, b] = distinctInts(r, 2, -5, 6).sort((x, y) => x - y);
-      const kind = r.int(0, 2);
-      const p = kind === 2 ? a : r.int(a + 1, b - 1 < a + 1 ? a + 1 : b - 1);
+      const [a, b0] = distinctInts(r, 2, -5, 6).sort((x, y) => x - y);
+      const b = b0 - a < 2 ? a + 2 : b0;
+      const turning = r.int(0, 2) === 2;
       const inc = r.next() < 0.5;
-      const desc =
-        kind === 2
-          ? `\\(f\\) is differentiable, ${inc ? "increasing" : "decreasing"} for \\(x < ${a}\\) and ${inc ? "decreasing" : "increasing"} for \\(x > ${a}\\)`
-          : `\\(f\\) is differentiable and ${inc ? "increasing" : "decreasing"} on \\((${a}, ${b + (b - 1 < a + 1 ? 2 : 0)})\\)`;
-      const correct = kind === 2 ? m(`f'(${a}) = 0`) : m(inc ? `f'(${p}) > 0` : `f'(${p}) < 0`);
+      if (turning) {
+        return mcQ(r, {
+          prompt: `\\(f\\) is differentiable, ${inc ? "increasing" : "decreasing"} for \\(x < ${a}\\) and ${inc ? "decreasing" : "increasing"} for \\(x > ${a}\\). Which must be true?`,
+          solution: [
+            `\\(f\\) changes from ${inc ? "increasing to decreasing" : "decreasing to increasing"} at ${m(a)}, so it has a turning point there.`,
+            `A differentiable function has a horizontal tangent at a turning point, so ${m(`f'(${a}) = 0`)}.`,
+          ],
+          correct: m(`f'(${a}) = 0`),
+          wrong: [m(`f'(${a}) > 0`), m(`f'(${a}) < 0`), `\\(f'(${a})\\) does not exist`],
+        });
+      }
+      // Increasing does not force f' > 0 at every point (x^3 at 0), so ask what is impossible instead.
+      const p = r.int(a + 1, b - 1);
       return mcQ(r, {
-        prompt: `${desc}. Which must be true?`,
+        prompt: `\\(f\\) is differentiable and ${inc ? "increasing" : "decreasing"} on \\((${a}, ${b})\\). Which of these could NOT be true?`,
         solution: [
-          kind === 2 ? `\\(f\\) changes from ${inc ? "increasing to decreasing" : "decreasing to increasing"} at ${m(a)}, so it has a turning point there.` : `Where a differentiable function is ${inc ? "increasing" : "decreasing"}, its derivative is ${inc ? "positive" : "negative"} (or 0 at isolated points).`,
-          kind === 2 ? `A differentiable function has a horizontal tangent at a turning point, so ${m(`f'(${a}) = 0`)}.` : `${m(p)} is inside the interval, so ${correct}.`,
+          `If ${m(`f'(${p})`)} were ${inc ? "negative" : "positive"}, \\(f\\) would be ${inc ? "decreasing" : "increasing"} near ${m(p)}, which contradicts ${inc ? "increasing" : "decreasing"} on the whole interval.`,
+          `${m(`f'(${p}) = 0`)} is possible: ${m(inc ? "x^3" : "-x^3")} is ${inc ? "increasing" : "decreasing"} everywhere but has derivative 0 at ${m("x = 0")}. ${inc ? m(`f'(${p}) > 0`) : m(`f'(${p}) < 0`)} and ${inc ? m(`f(${p}) < f(${b})`) : m(`f(${p}) > f(${b})`)} are also possible.`,
         ],
-        correct,
-        wrong: [m(`f'(${p}) > 0`), m(`f'(${p}) < 0`), m(`f'(${p}) = 0`), `\\(f'(${p})\\) does not exist`],
+        correct: m(inc ? `f'(${p}) < 0` : `f'(${p}) > 0`),
+        wrong: [m(inc ? `f'(${p}) > 0` : `f'(${p}) < 0`), m(`f'(${p}) = 0`), m(inc ? `f(${p}) < f(${b})` : `f(${p}) > f(${b})`)],
       });
     },
   },
@@ -641,7 +649,7 @@ const l7 = lessonTemplates("apc.l7", "apc-derivative-rules", [
         prompt: `Find \\(\\frac{d}{dx}\\left(\\frac{${a}}{x^${k}}\\right)\\).`,
         solution: [
           `Rewrite: ${m(`\\frac{${a}}{x^${k}} = ${coef(a, `x^{${-k}}`)}`)}.`,
-          `Power rule: multiply by ${m(-k)} and subtract 1 from the exponent: ${m(`${-k} \\cdot ${paren(a)}x^{${-k - 1}} = ${coef(-k * a, `x^{${-k - 1}}`)}`)}.`,
+          `Power rule: multiply the coefficient by the exponent, ${m(`${paren(a)} \\cdot ${paren(-k)} = ${-k * a}`)}, and subtract 1 from the exponent: ${m(coef(-k * a, `x^{${-k - 1}}`))}.`,
         ],
         correct: m(coef(-k * a, `x^{${-k - 1}}`)),
         wrong: [
@@ -765,7 +773,7 @@ const l7 = lessonTemplates("apc.l7", "apc-derivative-rules", [
         prompt: `Find \\(f'(x)\\) if \\(f(x) = ${f}\\).`,
         solution: [
           `Differentiate term by term: ${m("\\frac{d}{dx}e^x = e^x")}, ${m(trig === "sin" ? "\\frac{d}{dx}\\sin x = \\cos x" : "\\frac{d}{dx}\\cos x = -\\sin x")}, and ${m("\\frac{d}{dx}\\ln x = \\frac{1}{x}")}.`,
-          trig === "cos" ? `Watch the sign: the derivative of ${m("\\cos x")} is ${m("-\\sin x")}, so the ${b > 0 ? "minus" : "plus"} sign in front of the cosine term becomes a ${b > 0 ? "plus" : "minus"}.` : `The derivative of ${m("\\sin x")} is ${m("\\cos x")}, so the sign in front of that term stays the same.`,
+          trig === "cos" ? `Watch the sign: the derivative of ${m("\\cos x")} is ${m("-\\sin x")}, so the ${b > 0 ? "plus" : "minus"} sign in front of the cosine term becomes a ${b > 0 ? "minus" : "plus"}.` : `The derivative of ${m("\\sin x")} is ${m("\\cos x")}, so the sign in front of that term stays the same.`,
         ],
         correct: m(`${coef(a, "e^x")} ${dTrig} + \\frac{${c}}{x}`),
         wrong: [

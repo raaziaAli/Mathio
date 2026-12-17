@@ -156,7 +156,7 @@ const l1 = lessonTemplates("apc.l1", "apc-limits-intro", [
           L1 === L2 ? `Both sides approach ${m(L1)}, so the limit is ${m(L1)}.` : `The two sides approach different numbers, so the limit does not exist.`,
         ],
         correct: L1 === L2 ? m(L1) : DNE,
-        wrong: [DNE, m(L1), m(L2), m(n((L1 + L2) / 2)), m(L1 + 1)],
+        wrong: [DNE, m(L1), m(L2), m(n((L1 + L2) / 2)), m(L1 + 1), m(L1 - 1)],
       });
     },
   },
@@ -578,7 +578,7 @@ const l3 = lessonTemplates("apc.l3", "apc-continuity", [
         solution: [
           `Left piece at ${m(c)}: ${m(`k \\cdot ${paren(c)}^2${q === 0 ? "" : ` ${q > 0 ? "-" : "+"} ${Math.abs(q)}`} = ${coef(c * c, "k")}${q === 0 ? "" : ` ${q > 0 ? "-" : "+"} ${Math.abs(q)}`}`)}.`,
           `Right piece at ${m(c)}: ${m(`${mm} \\cdot ${paren(c)}${b === 0 ? "" : ` ${b > 0 ? "+" : "-"} ${Math.abs(b)}`} = ${mm * c + b}`)}.`,
-          `Set them equal and solve: ${m(`${coef(c * c, "k")} = ${mm * c + b + q}`)}, so ${m(`k = ${k}`)}.`,
+          c * c === 1 ? `Set them equal and solve: ${m(`k = ${k}`)}.` : `Set them equal and solve: ${m(`${c * c}k = ${mm * c + b + q}`)}, so ${m(`k = ${k}`)}.`,
         ],
         answer: k,
       });
@@ -1058,13 +1058,13 @@ const l4 = lessonTemplates("apc.l4", "apc-limits-infinity", [
     difficulty: 3,
     type: "written",
     generate: (r) => {
-      const [a, b] = distinctInts(r, 2, -5, 5);
+      const [a, b] = distinctInts(r, 2, -5, 5, [0]); // b = 0 would cancel the x in the numerator and leave no asymptote
       const c = r.nonzero(-4, 4);
       const top = polyMul([c, 0], [1, -a]);
       const bot = polyMul([1, -a], [1, -b]);
       return writtenQ({
         prompt: `Find all vertical and horizontal asymptotes of \\(f(x) = \\frac{${poly(top)}}{${poly(bot)}}\\). Justify each answer with a limit.`,
-        model: `\\(f(x) = \\frac{${coef(c, "x")}${factor(a)}}{${factor(a)}${factor(b)}}\\). At \\(x = ${a}\\) the factor cancels, so there is a hole, not an asymptote. At \\(x = ${b}\\), \\(\\lim_{x \\to ${b}^+} f(x) = \\pm\\infty\\), so \\(x = ${b}\\) is a vertical asymptote. \\(\\lim_{x \\to \\pm\\infty} f(x) = ${c}\\) (equal degrees), so \\(y = ${c}\\) is a horizontal asymptote.`,
+        model: `\\(f(x) = \\frac{${coef(c, "x")}${factor(a)}}{${factor(a)}${factor(b)}}\\). At \\(x = ${a}\\) the factor cancels, so there is a hole, not an asymptote. For \\(x \\ne ${a}\\), \\(f(x) = \\frac{${coef(c, "x")}}{${xMinus(b)}}\\). At \\(x = ${b}\\) the numerator is \\(${c * b}\\), so \\(\\lim_{x \\to ${b}^-} f(x) = ${c * b > 0 ? NEG_INF : INF}\\) and \\(\\lim_{x \\to ${b}^+} f(x) = ${c * b > 0 ? INF : NEG_INF}\\), so \\(x = ${b}\\) is a vertical asymptote. \\(\\lim_{x \\to \\pm\\infty} f(x) = ${c}\\) (equal degrees), so \\(y = ${c}\\) is a horizontal asymptote.`,
         rubric: "1 pt: vertical asymptote x = " + b + " only, noting the hole at x = " + a + ". 1 pt: horizontal asymptote y = " + c + " justified with a limit at infinity.",
       });
     },
