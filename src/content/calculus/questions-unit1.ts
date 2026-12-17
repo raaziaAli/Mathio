@@ -1,8 +1,8 @@
 import { lessonTemplates, mcQ, numQ, writtenQ } from "@/lib/questions/builders";
-import { frac, fracText, lin, m, num } from "@/lib/questions/format";
+import { coef, frac, fracText, lin, m, num } from "@/lib/questions/format";
 import type { Rng } from "@/lib/questions/rng";
 import type { QuestionTemplate } from "@/lib/questions/types";
-import { evalPoly, lim, mulPoly, poly, sgn, type Term, xm, xMinus } from "./helpers";
+import { evalPoly, fracSteps, lim, mulPoly, poly, pr, sgn, subst, type Term, xm, xMinus } from "./helpers";
 
 const DNE = "The limit does not exist";
 
@@ -54,6 +54,11 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
       const fb = evalPoly(f, b);
       return numQ({
         prompt: `Find the average rate of change of ${m(`f(x) = ${poly(f)}`)} on the interval ${m(`[${a}, ${b}]`)}.`,
+        solution: [
+          `The average rate of change on ${m(`[${a}, ${b}]`)} is ${m(`\\frac{f(${b}) - f(${a})}{${b} - ${pr(a)}}`)}, the slope of the secant line.`,
+          `Evaluate: ${m(`f(${a}) = ${subst(f, a)} = ${fa}`)} and ${m(`f(${b}) = ${subst(f, b)} = ${fb}`)}.`,
+          `Divide the change in output by the change in input: ${m(`\\frac{${fb} - ${pr(fa)}}{${b - a}} = ${frac(fb - fa, b - a)}`)}.`,
+        ],
         answer: fracText(fb - fa, b - a),
         display: m(`\\frac{f(${b}) - f(${a})}{${b} - (${a})} = \\frac{${fb} - (${fa})}{${b - a}} = ${frac(fb - fa, b - a)}`),
       });
@@ -70,6 +75,10 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
       const table = `\\begin{array}{c|ccccc} x & ${xs.join(" & ")} \\\\ \\hline g(x) & ${ys.join(" & ")} \\end{array}`;
       return numQ({
         prompt: `Use the table to find the average rate of change of ${m("g")} from ${m(`x = ${xs[i]}`)} to ${m(`x = ${xs[j]}`)}. \\[${table}\\]`,
+        solution: [
+          `Read the table: ${m(`g(${xs[i]}) = ${ys[i]}`)} and ${m(`g(${xs[j]}) = ${ys[j]}`)}.`,
+          `Average rate of change: ${m(`\\frac{${ys[j]} - ${pr(ys[i])}}{${xs[j]} - ${xs[i]}} = ${frac(ys[j] - ys[i], xs[j] - xs[i])}`)}.`,
+        ],
         answer: fracText(ys[j] - ys[i], xs[j] - xs[i]),
       });
     },
@@ -79,12 +88,17 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
     difficulty: 1,
     type: "numeric",
     generate: (r) => {
-      const h0 = r.int(10, 40) * 10;
+      const h0 = r.int(30, 60) * 10;
       const t1 = r.int(0, 2);
-      const t2 = t1 + r.int(1, 3);
+      const t2 = t1 + r.int(1, 2); // keeps the stone above the ground
       const s = (t: number) => h0 - 16 * t * t;
       return numQ({
         prompt: `A stone is dropped from a cliff. Its height after ${m("t")} seconds is ${m(`s(t) = ${h0} - 16t^2`)} feet. Find its average velocity, in feet per second, from ${m(`t = ${t1}`)} to ${m(`t = ${t2}`)}.`,
+        solution: [
+          `Find the heights: ${m(`s(${t1}) = ${s(t1)}`)} and ${m(`s(${t2}) = ${s(t2)}`)} feet.`,
+          `Average velocity is the change in position over the change in time: ${m(`\\frac{${s(t2)} - ${s(t1)}}{${t2} - ${t1}} = ${(s(t2) - s(t1)) / (t2 - t1)}`)} ft/s.`,
+          "The negative sign means the height is decreasing: the stone is moving down.",
+        ],
         answer: (s(t2) - s(t1)) / (t2 - t1),
         display: `${m((s(t2) - s(t1)) / (t2 - t1))} ft/s (negative because the height is decreasing)`,
       });
@@ -103,6 +117,10 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
       const [a, b] = distinct(r, 2, -3, 3).sort((x, y) => x - y);
       return numQ({
         prompt: `Find the slope of the secant line to ${m(`y = ${poly(f)}`)} through the points where ${m(`x = ${a}`)} and ${m(`x = ${b}`)}.`,
+        solution: [
+          `Evaluate at both points: ${m(`y(${a}) = ${evalPoly(f, a)}`)} and ${m(`y(${b}) = ${evalPoly(f, b)}`)}.`,
+          `Slope: ${m(`\\frac{${evalPoly(f, b)} - ${pr(evalPoly(f, a))}}{${b} - ${pr(a)}} = ${frac(evalPoly(f, b) - evalPoly(f, a), b - a)}`)}.`,
+        ],
         answer: fracText(evalPoly(f, b) - evalPoly(f, a), b - a),
       });
     },
@@ -120,7 +138,12 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
         [q, 1],
       ];
       return numQ({
-        prompt: `Estimate the instantaneous rate of change of ${m(`f(x) = ${poly(f)}`)} at ${m(`x = ${a}`)} by finding the average rate of change on ${m(`[${a}, ${a}.001]`)} and rounding to the nearest whole number.`,
+        prompt: `Estimate the instantaneous rate of change of ${m(`f(x) = ${poly(f)}`)} at ${m(`x = ${a}`)} by finding the average rate of change on ${m(`[${a}, ${num(a + 0.001)}]`)} and rounding to the nearest whole number.`,
+        solution: [
+          `Compute ${m(`\\frac{f(${num(a + 0.001)}) - f(${a})}{0.001}`)}. A calculator gives ${m(num(2 * p * a + q + 0.001 * p))}.`,
+          `Rounded to the nearest whole number: ${m(2 * p * a + q)}.`,
+          "On such a tiny interval the secant slope is almost exactly the tangent slope.",
+        ],
         answer: 2 * p * a + q,
         tolerance: 0.01,
       });
@@ -140,6 +163,10 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
       const table2 = `\\begin{array}{c|ccc} \\text{interval} & [1.9, 2] & [1.99, 2] & [1.999, 2] \\\\ \\hline \\text{average rate} & ${left.join(" & ")} \\end{array}`;
       return numQ({
         prompt: `The tables show average rates of change of a function ${m("f")} on shrinking intervals next to ${m("x = 2")}. Estimate the instantaneous rate of change at ${m("x = 2")}. \\[${table}\\] \\[${table2}\\]`,
+        solution: [
+          `From the right the average rates are ${right.map((v) => m(v)).join(", ")}. From the left they are ${left.map((v) => m(v)).join(", ")}.`,
+          `Both lists close in on ${m(L)} from opposite sides, so the instantaneous rate at ${m("x = 2")} is about ${m(L)}.`,
+        ],
         answer: L,
       });
     },
@@ -157,6 +184,10 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
       const dir = loss ? "lost" : "gained";
       return mcQ(r, {
         prompt: `${m("V(t)")} is the number of gallons of water in a tank ${m("t")} minutes after a valve is opened. The average rate of change of ${m("V")} on ${m(`[${a}, ${b}]`)} is ${m(rate)}. What does this mean?`,
+        solution: [
+          "An average rate of change is (total change in output) divided by (elapsed time), so its units are gallons per minute.",
+          `${m(rate)} gallons per minute over ${m(b - a)} minutes means a total change of ${m(rate * (b - a))} gallons. It is an average: the tank may have changed faster or slower at different moments.`,
+        ],
         correct: `Between minute ${a} and minute ${b}, the tank ${dir} an average of ${k} gallons per minute.`,
         wrong: [
           `At minute ${b}, the tank holds ${k} gallons.`,
@@ -174,6 +205,10 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
       const [a, b] = distinct(r, 2, 0, 9).sort((x, y) => x - y);
       return numQ({
         prompt: `Find the average rate of change of ${m("f(x) = \\sqrt{x}")} on ${m(`[${a * a}, ${b * b}]`)}.`,
+        solution: [
+          `${m(`f(${a * a}) = \\sqrt{${a * a}} = ${a}`)} and ${m(`f(${b * b}) = \\sqrt{${b * b}} = ${b}`)}.`,
+          `${m(`\\frac{${b} - ${a}}{${b * b} - ${a * a}} = ${frac(b - a, b * b - a * a)}`)}.`,
+        ],
         answer: fracText(b - a, b * b - a * a),
         display: m(`\\frac{${b} - ${a}}{${b * b} - ${a * a}} = ${frac(b - a, b * b - a * a)}`),
       });
@@ -190,6 +225,11 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
       const yint = y0 - s * a;
       return mcQ(r, {
         prompt: `Which is the equation of the secant line to ${m("y = x^2")} through the points where ${m(`x = ${a}`)} and ${m(`x = ${b}`)}?`,
+        solution: [
+          `The points are ${m(`(${a}, ${a * a})`)} and ${m(`(${b}, ${b * b})`)}.`,
+          `Slope: ${m(`\\frac{${b * b} - ${a * a}}{${b} - ${pr(a)}} = ${s}`)}.`,
+          `Point-slope form: ${m(`y - ${a * a} = ${s}(${xm(a)})`)}, which simplifies to ${m(`y = ${lin(s, yint)}`)}.`,
+        ],
         correct: m(`y = ${lin(s, yint)}`),
         wrong: [m(`y = ${lin(s, y0)}`), m(`y = ${lin(b - a, yint)}`), m(`y = ${lin(-s, yint)}`), m(`y = ${lin(s, -yint)}`), m(`y = ${lin(2 * a, yint)}`), m(`y = ${lin(s + 1, yint)}`)],
       });
@@ -216,6 +256,10 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
         const correct = intervals[rates.indexOf(best)];
         return mcQ(r, {
           prompt: `On which interval does ${m("h")} have the greatest average rate of change? \\[${table}\\]`,
+          solution: [
+            ...intervals.map(([a, b]) => `${m(`[${a}, ${b}]`)}: ${m(`\\frac{${ys[b]} - ${pr(ys[a])}}{${b - a}} = ${frac(ys[b] - ys[a], b - a)}`)}`),
+            `The greatest of these is on ${label(correct)}.`,
+          ],
           correct: label(correct),
           wrong: intervals.filter((i) => i !== correct).map(label),
         });
@@ -231,8 +275,13 @@ const l1 = lessonTemplates("calc.l1", "calc-rates-of-change", [
       const b = a + r.int(1, 6);
       return numQ({
         prompt: `The average rate of change of ${m("f(x) = x^2")} on ${m(`[${a}, b]`)} is ${m(a + b)}. Find ${m("b")}, where ${m(`b > ${a}`)}.`,
+        solution: [
+          `The average rate of change of ${m("x^2")} on ${m(`[${a}, b]`)} is ${m(`\\frac{b^2 - ${a * a}}{${xm(a, "b")}}`)}.`,
+          `Factor the difference of squares: ${m(`\\frac{(${xm(a, "b")})(${xm(-a, "b")})}{${xm(a, "b")}} = ${xm(-a, "b")}`)}.`,
+          `Set ${m(`${xm(-a, "b")} = ${a + b}`)}, so ${m(`b = ${b}`)}.`,
+        ],
         answer: b,
-        display: m(`\\frac{b^2 - ${a * a}}{b - (${a})} = b + (${a}) = ${a + b}`) + `, so ${m(`b = ${b}`)}`,
+        display: m(`\\frac{b^2 - ${a * a}}{${xm(a, "b")}} = ${xm(-a, "b")} = ${a + b}`) + `, so ${m(`b = ${b}`)}`,
       });
     },
   },
@@ -287,6 +336,10 @@ const l2 = lessonTemplates("calc.l2", "calc-limits-numerically", [
       const table = `\\begin{array}{c|ccc|ccc} x & ${xsL.join(" & ")} & ${xsR.join(" & ")} \\\\ \\hline f(x) & ${left.join(" & ")} & ${right.join(" & ")} \\end{array}`;
       return numQ({
         prompt: `Use the table to estimate ${m(lim(a, "f(x)"))}. \\[${table}\\]`,
+        solution: [
+          `From the left, ${m("f(x)")} takes the values ${left.map((v) => m(v)).join(", ")}. From the right, ${right.map((v) => m(v)).join(", ")}.`,
+          `Both sides get closer and closer to ${m(L)}, so the limit is ${m(L)}.`,
+        ],
         answer: L,
       });
     },
@@ -299,8 +352,14 @@ const l2 = lessonTemplates("calc.l2", "calc-limits-numerically", [
       const c = r.int(-3, 4);
       const L = r.int(-9, 9);
       const R = r.int(-9, 9);
+      const lp = lineThrough(r, c, L);
+      const rp = lineThrough(r, c, R);
       return numQ({
-        prompt: `Find ${m(lim(c, "f(x)", "-"))} for ${m(piecewise(lineThrough(r, c, L), lineThrough(r, c, R), c))}`,
+        prompt: `Find ${m(lim(c, "f(x)", "-"))} for ${m(piecewise(lp, rp, c))}`,
+        solution: [
+          `As ${m(`x \\to ${c}^{-}`)}, ${m("x")} is less than ${m(c)}, so use the first piece, ${m(lp)}.`,
+          `Substitute ${m(`x = ${c}`)}: ${m(`${lp.replace(/x/g, `(${c})`)} = ${L}`)}.`,
+        ],
         answer: L,
       });
     },
@@ -318,8 +377,13 @@ const l2 = lessonTemplates("calc.l2", "calc-limits-numerically", [
         [p, 2],
         [R - p * c * c, 0],
       ]);
+      const lp = lineThrough(r, c, L);
       return numQ({
-        prompt: `Find ${m(lim(c, "f(x)", "+"))} for ${m(piecewise(lineThrough(r, c, L), right, c))}`,
+        prompt: `Find ${m(lim(c, "f(x)", "+"))} for ${m(piecewise(lp, right, c))}`,
+        solution: [
+          `As ${m(`x \\to ${c}^{+}`)}, ${m("x")} is greater than ${m(c)}, so use the second piece, ${m(right)}.`,
+          `Substitute ${m(`x = ${c}`)}: ${m(`${right.replace(/x/g, `(${c})`)} = ${R}`)}.`,
+        ],
         answer: R,
       });
     },
@@ -335,8 +399,16 @@ const l2 = lessonTemplates("calc.l2", "calc-limits-numerically", [
       const R = exists ? L : L + r.int(1, 5) * r.sign();
       const kk = r.nonzero(-9, 9, [L, R]);
       const correct = exists ? m(L) : DNE;
+      const lp = lineThrough(r, c, L);
+      const rp = lineThrough(r, c, R);
       return mcQ(r, {
-        prompt: `Find ${m(lim(c, "f(x)"))} for ${m(piecewise3(lineThrough(r, c, L), kk, lineThrough(r, c, R), c))}`,
+        prompt: `Find ${m(lim(c, "f(x)"))} for ${m(piecewise3(lp, kk, rp, c))}`,
+        solution: [
+          `Left-hand limit: substitute ${m(`x = ${c}`)} into ${m(lp)} to get ${m(L)}. Right-hand limit: substitute into ${m(rp)} to get ${m(R)}.`,
+          exists
+            ? `Both one-sided limits equal ${m(L)}, so the limit is ${m(L)}. The value ${m(`f(${c}) = ${kk}`)} does not affect the limit.`
+            : `The one-sided limits ${m(L)} and ${m(R)} are different, so the two-sided limit does not exist.`,
+        ],
         correct,
         wrong: exists ? [m(kk), DNE, m(L + kk)] : [m(L), m(R), m(kk)],
       });
@@ -353,6 +425,11 @@ const l2 = lessonTemplates("calc.l2", "calc-limits-numerically", [
       const kk = r.nonzero(-9, 9, [L]);
       return numQ({
         prompt: `Let ${m(`f(x) = ${poly([[1, 2], [b, 0]])}`)} for ${m(`x \\ne ${c}`)}, and ${m(`f(${c}) = ${kk}`)}. Find ${m(lim(c, "f(x)"))}.`,
+        solution: [
+          `For ${m("x")} near ${m(c)} (but not equal to it), ${m(`f(x) = ${poly([[1, 2], [b, 0]])}`)}.`,
+          `So the limit is ${m(`${subst([[1, 2], [b, 0]], c)} = ${L}`)}.`,
+          `The single value ${m(`f(${c}) = ${kk}`)} does not change what ${m("f(x)")} approaches.`,
+        ],
         answer: L,
         display: `${m(L)} (the value ${m(`f(${c}) = ${kk}`)} does not affect the limit)`,
       });
@@ -369,6 +446,12 @@ const l2 = lessonTemplates("calc.l2", "calc-limits-numerically", [
       const expr = k === 0 ? "\\lfloor x \\rfloor" : `\\left(\\lfloor x \\rfloor ${sgn(k)}\\right)`;
       return numQ({
         prompt: `${m("\\lfloor x \\rfloor")} is the greatest integer less than or equal to ${m("x")}. Find ${m(lim(n, expr, side))}.`,
+        solution: [
+          side === "-"
+            ? `Just to the left of ${m(n)} (for example ${m(`x = ${num(n - 0.01)}`)}), ${m(`\\lfloor x \\rfloor = ${n - 1}`)}.`
+            : `Just to the right of ${m(n)} (for example ${m(`x = ${num(n + 0.01)}`)}), ${m(`\\lfloor x \\rfloor = ${n}`)}.`,
+          `So the limit is ${m(k === 0 ? `${side === "-" ? n - 1 : n}` : `${side === "-" ? n - 1 : n} ${sgn(k)} = ${(side === "-" ? n - 1 : n) + k}`)}.`,
+        ],
         answer: (side === "-" ? n - 1 : n) + k,
       });
     },
@@ -383,6 +466,10 @@ const l2 = lessonTemplates("calc.l2", "calc-limits-numerically", [
       const den = b === 1 ? "x" : `${b}x`;
       return numQ({
         prompt: `Use a table of values (in radians) to estimate ${m(lim(0, `\\frac{\\sin(${a}x)}{${den}}`))}. Give an exact fraction or a decimal.`,
+        solution: [
+          `Try a small input: at ${m("x = 0.01")}, ${m(`\\frac{\\sin(${num(a * 0.01)})}{${num(b * 0.01)}} \\approx ${num(Math.sin(a * 0.01) / (b * 0.01))}`)}. At ${m("x = 0.001")} the value is even closer to ${m(frac(a, b))}.`,
+          `Reason: for small angles in radians, ${m(`\\sin(${a}x) \\approx ${a}x`)}, so the fraction is close to ${m(`\\frac{${a}x}{${b === 1 ? "" : b}x} = ${frac(a, b)}`)}.`,
+        ],
         answer: fracText(a, b),
         tolerance: 0.01,
       });
@@ -399,6 +486,10 @@ const l2 = lessonTemplates("calc.l2", "calc-limits-numerically", [
       const positive = (k > 0) === (side === "+");
       return mcQ(r, {
         prompt: `Describe ${m(lim(c, `\\frac{${k}}{${xm(c)}}`, side))}.`,
+        solution: [
+          `As ${m(`x \\to ${c}^{${side}}`)}, the denominator ${m(xm(c))} is a tiny ${side === "+" ? "positive" : "negative"} number.`,
+          `${m(k)} divided by a tiny ${side === "+" ? "positive" : "negative"} number is a huge ${positive ? "positive" : "negative"} number, so the values head to ${m(positive ? "\\infty" : "-\\infty")}.`,
+        ],
         correct: positive ? m("\\infty") : m("-\\infty"),
         wrong: [positive ? m("-\\infty") : m("\\infty"), m(0), m(k)],
       });
@@ -415,6 +506,12 @@ const l2 = lessonTemplates("calc.l2", "calc-limits-numerically", [
       const den = even ? `(${xm(c)})^2` : xm(c);
       return mcQ(r, {
         prompt: `Which best describes ${m(lim(c, `\\frac{${k}}{${den}}`))}?`,
+        solution: [
+          even
+            ? `The denominator ${m(den)} is a tiny positive number on both sides of ${m(c)}, so the fraction grows to ${m("\\infty")} from both sides.`
+            : `The denominator ${m(den)} is negative just left of ${m(c)} and positive just right of it, so the values head to ${m("-\\infty")} on the left and ${m("\\infty")} on the right.`,
+          "The values do not approach a finite number, so the limit does not exist as a number.",
+        ],
         correct: even
           ? `It grows without bound: ${m("\\infty")}, so the limit does not exist as a number`
           : "It does not exist: the function heads to \\(\\infty\\) on one side and \\(-\\infty\\) on the other",
@@ -445,6 +542,10 @@ const l2 = lessonTemplates("calc.l2", "calc-limits-numerically", [
       const mid = (A + B) / 2;
       return mcQ(r, {
         prompt: `Based on the table, what is ${m(lim(a, "g(x)"))}? \\[${table}\\]`,
+        solution: [
+          `From the left, ${m("g(x)")} approaches ${m(A)}. From the right, it approaches ${m(B)}.`,
+          "The one-sided limits are different, so the two-sided limit does not exist. Averaging the two sides is not a limit.",
+        ],
         correct: DNE,
         wrong: [m(A), m(B), m(num(mid))],
       });
@@ -462,6 +563,10 @@ const l2 = lessonTemplates("calc.l2", "calc-limits-numerically", [
       const answer = { left: A, right: B, value: K }[which];
       return numQ({
         prompt: `The graph of ${m("f")} approaches the point ${m(`(${c}, ${A})`)} from the left, where there is an open circle, and starts again at ${m(`(${c}, ${B})`)} going to the right, also with an open circle. A filled dot sits at ${m(`(${c}, ${K})`)}. Find ${ask}.`,
+        solution: [
+          `An open circle shows where the graph is heading but is not a point of the graph: ${m(A)} from the left and ${m(B)} from the right.`,
+          `The filled dot is the actual value: ${m(`f(${c}) = ${K}`)}. So ${ask} is ${m(answer)}.`,
+        ],
         answer,
       });
     },
@@ -511,7 +616,14 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
         [r.int(-9, 9), 0],
       ];
       const a = r.int(-3, 3);
-      return numQ({ prompt: `Find ${m(lim(a, `\\left(${poly(f)}\\right)`))}.`, answer: evalPoly(f, a) });
+      return numQ({
+        prompt: `Find ${m(lim(a, `\\left(${poly(f)}\\right)`))}.`,
+        solution: [
+          `Polynomials are continuous everywhere, so the limit equals the value: substitute ${m(`x = ${a}`)}.`,
+          `${m(`${subst(f, a)} = ${evalPoly(f, a)}`)}.`,
+        ],
+        answer: evalPoly(f, a),
+      });
     },
   },
   {
@@ -534,6 +646,11 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
         if (d === 0) continue;
         return numQ({
           prompt: `Find ${m(lim(a, `\\frac{${poly(top)}}{${poly(bot)}}`))}.`,
+          solution: [
+            `Check the denominator first: ${m(`${subst(bot, a)} = ${d}`)}, which is not 0, so substitution works.`,
+            `Numerator: ${m(`${subst(top, a)} = ${evalPoly(top, a)}`)}.`,
+            `The limit is ${m(fracSteps(evalPoly(top, a), d))}.`,
+          ],
           answer: fracText(evalPoly(top, a), d),
         });
       }
@@ -548,6 +665,11 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
       const top = mulPoly(xMinus(a), xMinus(s));
       return numQ({
         prompt: `Find ${m(lim(a, `\\frac{${poly(top)}}{${xm(a)}}`))}.`,
+        solution: [
+          `Substituting ${m(`x = ${a}`)} gives ${m("\\frac{0}{0}")}, a signal to simplify.`,
+          `Factor and cancel: ${m(`\\frac{(${xm(a)})(${xm(s)})}{${xm(a)}} = ${xm(s)}`)} for ${m(`x \\ne ${a}`)}.`,
+          `Substitute: ${m(`${a} ${sgn(-s)} = ${a - s}`)}.`,
+        ],
         answer: a - s,
         display: m(`\\lim_{x \\to ${a}} (${xm(s)}) = ${a - s}`),
       });
@@ -563,6 +685,13 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
       const denTex = flip ? `${a} - x` : xm(a);
       return numQ({
         prompt: `Find ${m(lim(a, `\\frac{x^2 - ${a * a}}{${denTex}}`))}.`,
+        solution: [
+          `Substituting gives ${m("\\frac{0}{0}")}. Factor the numerator: ${m(`x^2 - ${a * a} = (${xm(a)})(${xm(-a)})`)}.`,
+          flip
+            ? `The denominator is ${m(`${a} - x = -(${xm(a)})`)}, so the fraction simplifies to ${m(`-(${xm(-a)})`)}.`
+            : `Cancel the common factor: the fraction simplifies to ${m(xm(-a))}.`,
+          `Substitute ${m(`x = ${a}`)}: ${m(flip ? -2 * a : 2 * a)}.`,
+        ],
         answer: flip ? -2 * a : 2 * a,
       });
     },
@@ -577,6 +706,11 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
       const bot = mulPoly(xMinus(a), xMinus(t));
       return numQ({
         prompt: `Find ${m(lim(a, `\\frac{${poly(top)}}{${poly(bot)}}`))}.`,
+        solution: [
+          `Substituting gives ${m("\\frac{0}{0}")}, so factor both quadratics.`,
+          `${m(`\\frac{(${xm(a)})(${xm(s)})}{(${xm(a)})(${xm(t)})} = \\frac{${xm(s)}}{${xm(t)}}`)} for ${m(`x \\ne ${a}`)}.`,
+          `Substitute: ${m(`\\frac{${a} ${sgn(-s)}}{${a} ${sgn(-t)}} = ${frac(a - s, a - t)}`)}.`,
+        ],
         answer: fracText(a - s, a - t),
         display: m(`\\frac{${a} - (${s})}{${a} - (${t})} = ${frac(a - s, a - t)}`),
       });
@@ -590,6 +724,11 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
       const a = r.int(1, 9);
       return numQ({
         prompt: `Find ${m(lim(a * a, `\\frac{\\sqrt{x} - ${a}}{x - ${a * a}}`))}.`,
+        solution: [
+          `Substituting gives ${m("\\frac{0}{0}")}. Multiply the top and bottom by the conjugate ${m(`\\sqrt{x} + ${a}`)}.`,
+          `The numerator becomes ${m(`(\\sqrt{x})^2 - ${a * a} = x - ${a * a}`)}, which cancels with the denominator: ${m(`\\frac{1}{\\sqrt{x} + ${a}}`)}.`,
+          `Substitute: ${m(`\\frac{1}{${a} + ${a}} = \\frac{1}{${2 * a}}`)}.`,
+        ],
         answer: fracText(1, 2 * a),
         display: m(`\\lim_{x \\to ${a * a}} \\frac{1}{\\sqrt{x} + ${a}} = \\frac{1}{${2 * a}}`),
       });
@@ -606,6 +745,11 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
       const den = c === 0 ? "x" : xm(c);
       return numQ({
         prompt: `Find ${m(lim(c, `\\frac{\\sqrt{x ${sgn(k)}} - ${a}}{${den}}`))}.`,
+        solution: [
+          `Substituting ${m(`x = ${c}`)} gives ${m(`\\frac{\\sqrt{${a * a}} - ${a}}{0} = \\frac{0}{0}`)}. Multiply the top and bottom by ${m(`\\sqrt{x ${sgn(k)}} + ${a}`)}.`,
+          `The numerator becomes ${m(`(x ${sgn(k)}) - ${a * a} = ${den}`)}, which cancels with the denominator: ${m(`\\frac{1}{\\sqrt{x ${sgn(k)}} + ${a}}`)}.`,
+          `Substitute: ${m(`\\frac{1}{${a} + ${a}} = \\frac{1}{${2 * a}}`)}.`,
+        ],
         answer: fracText(1, 2 * a),
       });
     },
@@ -620,8 +764,13 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
       const top = a > 0 ? `\\frac{1}{x} - ${oneOverA}` : `\\frac{1}{x} + ${oneOverA}`;
       return numQ({
         prompt: `Find ${m(lim(a, `\\frac{${top}}{${xm(a)}}`))}.`,
+        solution: [
+          `Combine the fractions on top over the common denominator ${m(coef(a))}: ${m(`\\frac{1}{x} - \\frac{1}{${pr(a)}} = \\frac{${a} - x}{${coef(a)}}`)}.`,
+          `Since ${m(`${a} - x = -(${xm(a)})`)}, dividing by ${m(xm(a))} leaves ${m(`\\frac{-1}{${coef(a)}}`)}.`,
+          `Substitute: ${m(`\\frac{-1}{${pr(a)}(${a})} = ${frac(-1, a * a)}`)}.`,
+        ],
         answer: fracText(-1, a * a),
-        display: m(`\\lim_{x \\to ${a}} \\frac{-1}{${a}x} = ${frac(-1, a * a)}`),
+        display: m(`\\lim_{x \\to ${a}} \\frac{-1}{${coef(a)}} = ${frac(-1, a * a)}`),
       });
     },
   },
@@ -634,6 +783,10 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
       const cube = a ** 3;
       return numQ({
         prompt: `Find ${m(lim(a, `\\frac{x^3 ${sgn(-cube)}}{${xm(a)}}`))}.`,
+        solution: [
+          `Substituting gives ${m("\\frac{0}{0}")}. Factor the ${a > 0 ? "difference" : "sum"} of cubes: ${m(`x^3 ${sgn(-cube)} = (${xm(a)})\\left(${poly([[1, 2], [a, 1], [a * a, 0]])}\\right)`)}.`,
+          `Cancel ${m(xm(a))} and substitute: ${m(`${subst([[1, 2], [a, 1], [a * a, 0]], a)} = ${3 * a * a}`)}.`,
+        ],
         answer: 3 * a * a,
         display: m(`\\lim_{x \\to ${a}} \\left(${poly([[1, 2], [a, 1], [a * a, 0]])}\\right) = ${3 * a * a}`),
       });
@@ -653,6 +806,10 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
           prompt: `What is ${m(lim(c, `\\frac{${top}}{${xm(c)}}`))}?`,
           correct: DNE,
           wrong: [m(0), m(1), m(c + k)],
+          solution: [
+            `Substitute ${m(`x = ${c}`)}: the numerator is ${m(c + k)} and the denominator is ${m(0)}.`,
+            `A nonzero number over 0 means the values grow without bound. The denominator ${m(xm(c))} changes sign at ${m(c)}, so the values head to ${m("\\infty")} on one side and ${m("-\\infty")} on the other: the limit does not exist.`,
+          ],
         });
       }
       const s = r.nonzero(-6, 6, [c]);
@@ -662,6 +819,10 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
         prompt: `What is ${m(lim(c, `\\frac{${top}}{${xm(c)}}`))}?`,
         correct: m(ans),
         wrong: [DNE, m(0), m(c + s), m(-ans)],
+        solution: [
+          `Substituting ${m(`x = ${c}`)} gives ${m("\\frac{0}{0}")}. That does not mean the limit is 0 or does not exist: it means simplify.`,
+          `Factor and cancel: ${m(`\\frac{(${xm(c)})(${xm(s)})}{${xm(c)}} = ${xm(s)}`)}, so the limit is ${m(`${c} ${sgn(-s)} = ${ans}`)}.`,
+        ],
       });
     },
   },
@@ -677,6 +838,10 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
       const q = r.int(2, 4);
       return numQ({
         prompt: `Suppose ${m(`${lim(a, "f(x)")} = ${A}`)} and ${m(`${lim(a, "g(x)")} = ${B}`)}. Find ${m(lim(a, `\\left[${p}f(x) - ${q}g(x) + f(x)g(x)\\right]`))}.`,
+        solution: [
+          "By the limit laws, the limit of a sum, difference, multiple or product is the sum, difference, multiple or product of the limits.",
+          `Substitute the two limits: ${m(`${p}(${A}) - ${q}(${B}) + (${A})(${B}) = ${p * A} ${sgn(-q * B)} ${sgn(A * B)} = ${p * A - q * B + A * B}`)}.`,
+        ],
         answer: p * A - q * B + A * B,
       });
     },
@@ -689,6 +854,11 @@ const l3 = lessonTemplates("calc.l3", "calc-limits-algebraically", [
       const a = r.nonzero(-6, 6);
       return numQ({
         prompt: `Find ${m(`\\lim_{h \\to 0} \\frac{(${a} + h)^2 - ${a * a}}{h}`)}.`,
+        solution: [
+          `Expand: ${m(`(${a} + h)^2 - ${a * a} = ${a * a} ${sgn(2 * a)}h + h^2 - ${a * a} = ${2 * a}h + h^2`)}.`,
+          `Divide by ${m("h")}: ${m(`${2 * a} + h`)}. Now let ${m("h \\to 0")}: the limit is ${m(2 * a)}.`,
+          `This is the slope of ${m("y = x^2")} at ${m(`x = ${a}`)}.`,
+        ],
         answer: 2 * a,
         display: m(`\\lim_{h \\to 0} (${2 * a} + h) = ${2 * a}`),
       });
@@ -718,12 +888,17 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
     type: "numeric",
     generate: (r) => {
       // f(x) = kx + p for x < c, qx - k for x >= c. Continuous when kc + p = qc - k.
-      const c = r.int(-3, 4);
+      const c = r.pick([-3, -2, 0, 1, 2, 3, 4]); // c = -1 would make every k work
       const k = r.nonzero(-6, 6);
       const q = r.nonzero(-4, 4);
       const p = q * c - k - k * c;
       return numQ({
         prompt: `Find the value of ${m("k")} that makes ${m(piecewise(`kx ${sgn(p)}`.replace(/ \+ 0$/, ""), `${q === 1 ? "" : q === -1 ? "-" : q}x - k`, c))} continuous at ${m(`x = ${c}`)}.`,
+        solution: [
+          `For ${m("f")} to be continuous at ${m(`x = ${c}`)}, the two pieces must give the same value there.`,
+          `Left piece: ${m(`k(${c}) ${sgn(p)}`)}. Right piece: ${m(`${q}(${c}) - k`)}.`,
+          `Set them equal: ${m(`k(${c}) ${sgn(p)} = ${q * c} - k`)}${c === 0 ? "" : `, so ${m(`${coef(c + 1, "k")} = ${q * c - p}`)}`}. Solve: ${m(`k = ${k}`)}.`,
+        ],
         answer: k,
         display: m(`k(${c}) ${sgn(p)} = ${q}(${c}) - k \\Rightarrow k = ${k}`),
       });
@@ -741,6 +916,10 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
       const right = d === 0 ? "kx" : `kx ${sgn(d)}`;
       return numQ({
         prompt: `Find the value of ${m("k")} that makes ${m(piecewise("x^2 + k", right, c))} continuous everywhere.`,
+        solution: [
+          `The pieces must meet at ${m(`x = ${c}`)}: ${m(`(${c})^2 + k = k(${c}) ${sgn(d)}`)}.`,
+          `Collect the ${m("k")} terms: ${m(`${coef(1 - c, "k")} = ${d - c * c}`)}, so ${m(`k = ${k}`)}.`,
+        ],
         answer: k,
       });
     },
@@ -753,6 +932,10 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
       const a = r.nonzero(-8, 8);
       return numQ({
         prompt: `Let ${m(`f(x) = \\frac{x^2 - ${a * a}}{${xm(a)}}`)} for ${m(`x \\ne ${a}`)}. What value should ${m(`f(${a})`)} have so that ${m("f")} is continuous at ${m(`x = ${a}`)}?`,
+        solution: [
+          `For ${m(`x \\ne ${a}`)}, factor and cancel: ${m(`\\frac{(${xm(a)})(${xm(-a)})}{${xm(a)}} = ${xm(-a)}`)}.`,
+          `The limit as ${m(`x \\to ${a}`)} is ${m(`${a} ${sgn(a)} = ${2 * a}`)}. Defining ${m(`f(${a}) = ${2 * a}`)} fills the hole.`,
+        ],
         answer: 2 * a,
       });
     },
@@ -765,16 +948,20 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
       const c = r.nonzero(-5, 5);
       const kind = r.pick(["removable", "infinite", "jump"] as const);
       let fx: string;
+      let why: string;
       if (kind === "removable") {
         const s = r.nonzero(-6, 6, [c]);
         fx = `f(x) = \\frac{${poly(mulPoly(xMinus(c), xMinus(s)))}}{${xm(c)}}`;
+        why = `Factor: ${m(`\\frac{(${xm(c)})(${xm(s)})}{${xm(c)}} = ${xm(s)}`)} for ${m(`x \\ne ${c}`)}. The limit exists (it is ${m(c - s)}), but ${m(`f(${c})`)} is not defined, so the graph has a hole.`;
       } else if (kind === "infinite") {
         const s = r.nonzero(-6, 6, [c]);
         fx = `f(x) = \\frac{${xm(s)}}{${xm(c)}}`;
+        why = `Substituting ${m(`x = ${c}`)} gives ${m(`\\frac{${c - s}}{0}`)}: a nonzero number over 0, and nothing cancels. The values grow without bound near ${m(c)}.`;
       } else {
         const L = r.int(-5, 5);
         const R = L + r.int(1, 4) * r.sign();
         fx = piecewise(lineThrough(r, c, L), lineThrough(r, c, R), c);
+        why = `The left piece approaches ${m(L)} and the right piece approaches ${m(R)} at ${m(`x = ${c}`)}. The one-sided limits differ.`;
       }
       const labels = {
         removable: "Removable (a hole)",
@@ -783,6 +970,10 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
       };
       return mcQ(r, {
         prompt: `What type of discontinuity does ${m(fx)} have at ${m(`x = ${c}`)}?`,
+        solution: [
+          why,
+          "Removable: the limit exists (a hole). Jump: the one-sided limits differ. Infinite: the function grows without bound.",
+        ],
         correct: labels[kind],
         wrong: [...Object.values(labels), "None: the function is continuous there"],
       });
@@ -805,6 +996,14 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
       };
       return mcQ(r, {
         prompt: `Is ${m(piecewise3(lineThrough(r, c, L), K, lineThrough(r, c, R), c))} continuous at ${m(`x = ${c}`)}?`,
+        solution: [
+          `Left-hand limit: ${m(L)}. Right-hand limit: ${m(R)}. Function value: ${m(`f(${c}) = ${K}`)}.`,
+          kind === "jump"
+            ? "The one-sided limits differ, so the limit does not exist and f is not continuous."
+            : kind === "valueOff"
+              ? `The limit is ${m(L)}, but ${m(`f(${c}) = ${K}`)}, so the third condition fails.`
+              : "The limit exists and equals the function value, so all three conditions hold.",
+        ],
         correct: answers[kind],
         wrong: [...Object.values(answers), "No: the function is not defined there"],
       });
@@ -820,6 +1019,11 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
       const [lo, hi] = [s, t].sort((a, b) => a - b);
       return mcQ(r, {
         prompt: `Where is ${m(`f(x) = \\frac{${xm(z)}}{${bot}}`)} discontinuous?`,
+        solution: [
+          "A rational function is discontinuous exactly where its denominator is 0.",
+          `Factor: ${m(`${bot} = (${xm(s)})(${xm(t)})`)}, which is 0 at ${m(`x = ${lo}`)} and ${m(`x = ${hi}`)}.`,
+          `The zero of the numerator, ${m(`x = ${z}`)}, only makes ${m(`f(${z}) = 0`)}; it is not a discontinuity.`,
+        ],
         correct: m(`x = ${lo} \\text{ and } x = ${hi}`),
         wrong: [
           m(`x = ${z}`),
@@ -842,6 +1046,10 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
       const iv = (a: number) => m(`(${a}, ${a + 1})`);
       return mcQ(r, {
         prompt: `${m("f")} is continuous on ${m("[0, 4]")}. Based on the table, on which interval must ${m("f")} have a zero? \\[${table}\\]`,
+        solution: [
+          `${m(`f(${n}) = ${ys[n]}`)} and ${m(`f(${n + 1}) = ${ys[n + 1]}`)} have opposite signs, so 0 is between them.`,
+          `${m("f")} is continuous, so by the Intermediate Value Theorem ${m("f(c) = 0")} for some ${m("c")} in ${m(`(${n}, ${n + 1})`)}. No other interval has a sign change.`,
+        ],
         correct: iv(n),
         wrong: [0, 1, 2, 3].filter((a) => a !== n).map(iv),
       });
@@ -861,6 +1069,10 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
       const inside = r.int(A + 1, B - 1);
       return mcQ(r, {
         prompt: `${m("f")} is continuous on ${m(`[${a}, ${b}]`)}, with ${m(`f(${a}) = ${fa}`)} and ${m(`f(${b}) = ${fb}`)}. Which equation must have a solution in ${m(`(${a}, ${b})`)}?`,
+        solution: [
+          `By the IVT, a continuous ${m("f")} takes every value between ${m(fa)} and ${m(fb)} somewhere in ${m(`(${a}, ${b})`)}.`,
+          `${m(inside)} is between them, so ${m(`f(x) = ${inside}`)} must have a solution. The other values are outside that range, so they are not guaranteed.`,
+        ],
         correct: m(`f(x) = ${inside}`),
         wrong: [m(`f(x) = ${A - r.int(1, 5)}`), m(`f(x) = ${B + r.int(1, 5)}`), m(`f(x) = ${B + 6}`)],
       });
@@ -880,6 +1092,10 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
         const iv = (a: number) => m(`(${a}, ${a + 1})`);
         return mcQ(r, {
           prompt: `Between which two consecutive integers does ${m(`p(x) = x^3 + x ${sgn(c)}`)} have a zero? Justify with the IVT.`,
+          solution: [
+            `${m(`p(${n}) = ${p(n)}`)}, which is negative, and ${m(`p(${n + 1}) = ${p(n + 1)}`)}, which is positive.`,
+            `${m("p")} is a polynomial, so it is continuous. By the IVT it has a zero in ${m(`(${n}, ${n + 1})`)}.`,
+          ],
           correct: iv(n),
           wrong: [iv(n - 1), iv(n + 1), iv(-n - 1)],
         });
@@ -896,6 +1112,10 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
       const b = s * s - a * a;
       return numQ({
         prompt: `Find ${m(lim(a, `\\sqrt{x^2 + ${b}}`))}.`,
+        solution: [
+          `${m(`x^2 + ${b}`)} is always positive, so ${m(`\\sqrt{x^2 + ${b}}`)} is continuous and we can substitute.`,
+          `${m(`\\sqrt{${pr(a)}^2 + ${b}} = \\sqrt{${s * s}} = ${s}`)}.`,
+        ],
         answer: s,
       });
     },
@@ -918,6 +1138,14 @@ const l4 = lessonTemplates("calc.l4", "calc-continuity", [
       };
       return mcQ(r, {
         prompt: `Describe the continuity of ${m(expr)} at ${m(`x = ${c}`)}.`,
+        solution: [
+          kind === "jump"
+            ? `For ${m(`x > ${c}`)}, ${m(`|${xm(c)}| = ${xm(c)}`)}, so ${m(`f(x) = ${k}`)}. For ${m(`x < ${c}`)}, ${m(`|${xm(c)}| = -(${xm(c)})`)}, so ${m(`f(x) = ${-k}`)}.`
+            : `Both sides approach ${m(0)} and ${m(`f(${c}) = 0`)}, so ${m("f")} is continuous at ${m(`x = ${c}`)}.`,
+          kind === "jump"
+            ? `The one-sided limits ${m(-k)} and ${m(k)} differ, so there is a jump. (${m("f")} is not even defined at ${m(`x = ${c}`)}.)`
+            : "The graph has a sharp corner there, but a corner does not break continuity.",
+        ],
         correct: answers[kind],
         wrong: [...Object.values(answers), "Not continuous: removable discontinuity", "Not continuous: infinite discontinuity"],
       });

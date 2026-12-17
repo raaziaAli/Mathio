@@ -88,3 +88,25 @@ export function xm(a: number, v = "x"): string {
   if (a === 0) return v;
   return a > 0 ? `${v} - ${a}` : `${v} + ${-a}`;
 }
+
+/** Number in parentheses when negative, for substitution: pr(-3) -> "(-3)". */
+export function pr(n: number): string {
+  return n < 0 ? `(${n})` : `${n}`;
+}
+
+/** A polynomial with a value substituted for the variable: subst([[2, 2], [-1, 1]], 3) -> "2(3)^{2} - (3)". */
+export function subst(terms: Term[], a: number, v = "x"): string {
+  return poly(terms, v).replace(new RegExp(v, "g"), `(${a})`);
+}
+
+/** Append an expression with a tidy sign: plusExpr("-3x") -> "- 3x", plusExpr("2x") -> "+ 2x". */
+export function plusExpr(expr: string): string {
+  return expr.startsWith("-") ? `- ${expr.slice(1)}` : `+ ${expr}`;
+}
+
+/** A fraction followed by its reduced form when they differ: fracSteps(6, 4) -> "\frac{6}{4} = \frac{3}{2}". */
+export function fracSteps(n: number, d: number): string {
+  const raw = `\\frac{${n}}{${d}}`;
+  const reduced = frac(n, d);
+  return raw === reduced ? raw : `${raw} = ${reduced}`;
+}

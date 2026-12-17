@@ -45,6 +45,13 @@ describe("calculus course", () => {
     for (const t of calculusQuestions) expect(t.id.startsWith("calc.")).toBe(true);
   });
 
+  it("gives a worked solution for every auto-graded question", () => {
+    for (const { t, qs } of generated) {
+      if (t.type === "written") continue;
+      for (const q of qs) expect(q.solution?.length, t.id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
   it("has about 100 question templates", () => {
     expect(calculusQuestions.length).toBeGreaterThanOrEqual(100);
   });
