@@ -1,5 +1,5 @@
 import { lessonTemplates, mcQ, numQ, writtenQ } from "@/lib/questions/builders";
-import { coef, frac, fracText, lin, linFrac, m, money, paren, plusMinus, plusTerm } from "@/lib/questions/format";
+import { coef, frac, fracText, lin, linFrac, m, money, paren, plusMinus, plusTerm, times } from "@/lib/questions/format";
 import type { Rng } from "@/lib/questions/rng";
 import { linearSteps } from "@/lib/questions/steps";
 import type { QuestionTemplate } from "@/lib/questions/types";
@@ -7,6 +7,13 @@ import type { QuestionTemplate } from "@/lib/questions/types";
 const pt = (x: number, y: number) => `(${x}, ${y})`;
 const setOf = (items: number[]) => m(`\\{${items.join(", ")}\\}`);
 const pairs = (ps: Array<[number, number]>) => m(`\\{${ps.map(([x, y]) => pt(x, y)).join(", ")}\\}`);
+
+/** "\frac{dy}{dx} = reduced", skipping the second step when the fraction is already in lowest terms. */
+function slopeChain(dy: number, dx: number): string {
+  const reduced = frac(dy, dx);
+  const raw = `\\frac{${dy}}{${dx}}`;
+  return raw === reduced ? raw : `${raw} = ${reduced}`;
+}
 
 /** Distinct integers in a range. */
 function distinct(r: Rng, n: number, min: number, max: number): number[] {
@@ -25,7 +32,7 @@ const l5 = lessonTemplates("a1.l5", "functions", [
       const a = r.nonzero(-7, 7);
       const b = r.nonzero(-12, 12);
       const v = r.nonzero(-6, 6);
-      return numQ({ prompt: `If ${m(`f(x) = ${lin(a, b)}`)}, find ${m(`f(${v})`)}.`, answer: a * v + b, solution: [`Replace every ${m("x")} with ${m(v)}: ${m(`f(${v}) = ${a}(${v}) ${plusMinus(b)} = ${a * v + b}`)}`] });
+      return numQ({ prompt: `If ${m(`f(x) = ${lin(a, b)}`)}, find ${m(`f(${v})`)}.`, answer: a * v + b, solution: [`Replace every ${m("x")} with ${m(v)}: ${m(`f(${v}) = ${times(a, `(${v})`)} ${plusMinus(b)} = ${a * v + b}`)}`] });
     },
   },
   {
@@ -39,7 +46,7 @@ const l5 = lessonTemplates("a1.l5", "functions", [
       return numQ({
         prompt: `If ${m(`g(x) = ${coef(a, "x^2")} ${c >= 0 ? "+" : "-"} ${Math.abs(c)}`)}, find ${m(`g(${v})`)}.`,
         answer: a * v * v + c,
-        solution: [`Replace ${m("x")} with ${m(v)} and square first: ${m(`g(${v}) = ${a}(${v})^2 ${plusMinus(c)} = ${a}(${v * v}) ${plusMinus(c)} = ${a * v * v + c}`)}`],
+        solution: [`Replace ${m("x")} with ${m(v)} and square first: ${m(`g(${v}) = ${times(a, `(${v})^2`)} ${plusMinus(c)} = ${times(a, `(${v * v})`)} ${plusMinus(c)} = ${a * v * v + c}`)}`],
       });
     },
   },
@@ -98,7 +105,12 @@ const l5 = lessonTemplates("a1.l5", "functions", [
       return mcQ(r, {
         prompt: `What is the domain of ${pairs(ps)}?`,
         correct: setOf(sx),
-        wrong: [setOf(sy), setOf([...new Set([...sx, ...sy])].sort((a, b) => a - b)), setOf([sx[0], sx[3]])],
+        wrong: [
+          setOf(sy),
+          setOf([...new Set([...sx, ...sy])].sort((a, b) => a - b)),
+          setOf([sx[0], sx[3]]),
+          setOf(sx.slice(0, 3)),
+        ],
       });
     },
   },
@@ -127,9 +139,9 @@ const l5 = lessonTemplates("a1.l5", "functions", [
       const a = r.int(2, 5);
       const b = r.nonzero(-9, 9);
       const v = r.nonzero(-8, 8);
-      const words = ["double", "triple", "multiply by 4", "multiply by 5"][a - 2];
+      const words = ["double the input", "triple the input", "multiply the input by 4", "multiply the input by 5"][a - 2];
       return numQ({
-        prompt: `A function machine follows the rule "${words} the input, then ${b > 0 ? `add ${b}` : `subtract ${-b}`}." What is the output when the input is ${v}?`,
+        prompt: `A function machine follows the rule "${words}, then ${b > 0 ? `add ${b}` : `subtract ${-b}`}." What is the output when the input is ${v}?`,
         answer: a * v + b,
       });
     },
@@ -276,9 +288,9 @@ const l6 = lessonTemplates("a1.l6", "slope", [
       return numQ({
         prompt: `Find the slope of the line through ${m(pt(x1, y1))} and ${m(pt(x2, y2))}.`,
         answer: fracText(y2 - y1, x2 - x1),
-        display: m(`m = \\frac{${y2} - ${paren(y1)}}{${x2} - ${paren(x1)}} = ${frac(y2 - y1, x2 - x1)}`),
+        display: m(`m = \\frac{${y2} - ${paren(y1)}}{${x2} - ${paren(x1)}} = ${slopeChain(y2 - y1, x2 - x1)}`),
         tolerance: 0.01,
-        solution: [`Slope is change in ${m("y")} over change in ${m("x")}: ${m(`m = \\frac{y_2 - y_1}{x_2 - x_1}`)}`, `${m(`m = \\frac{${y2} - ${paren(y1)}}{${x2} - ${paren(x1)}} = \\frac{${y2 - y1}}{${x2 - x1}} = ${frac(y2 - y1, x2 - x1)}`)}`],
+        solution: [`Slope is change in ${m("y")} over change in ${m("x")}: ${m(`m = \\frac{y_2 - y_1}{x_2 - x_1}`)}`, `${m(`m = \\frac{${y2} - ${paren(y1)}}{${x2} - ${paren(x1)}} = ${slopeChain(y2 - y1, x2 - x1)}`)}`],
       });
     },
   },
@@ -683,7 +695,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
       return numQ({
         prompt: `A line with slope ${m(mm)} passes through ${m(pt(x, mm * x + b))}. Its equation is ${m("y = mx + b")}. What is ${m("b")}?`,
         answer: b,
-        solution: [`Substitute the slope and the point into ${m("y = mx + b")}: ${m(`${mm * x + b} = ${mm}(${x}) + b`)}`, `Simplify: ${m(`${mm * x + b} = ${mm * x} + b`)}, so ${m(`b = ${b}`)}`],
+        solution: [`Substitute the slope and the point into ${m("y = mx + b")}: ${m(`${mm * x + b} = ${times(mm, `(${x})`)} + b`)}`, `Simplify: ${m(`${mm * x + b} = ${mm * x} + b`)}, so ${m(`b = ${b}`)}`],
       });
     },
   },
@@ -700,7 +712,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
         prompt: `Which is the equation of the line with slope ${m(mm)} through ${m(pt(x, y))}?`,
         correct: m(`y = ${lin(mm, b)}`),
         wrong: [m(`y = ${lin(mm, y)}`), m(`y = ${lin(mm, y + mm * x)}`), m(`y = ${lin(-mm, b)}`)],
-        solution: [`Substitute into ${m("y = mx + b")}: ${m(`${y} = ${mm}(${x}) + b`)}`, `Solve for ${m("b")}: ${m(`b = ${y} - ${paren(mm * x)} = ${b}`)}`, `So the line is ${m(`y = ${lin(mm, b)}`)}`],
+        solution: [`Substitute into ${m("y = mx + b")}: ${m(`${y} = ${times(mm, `(${x})`)} + b`)}`, `Solve for ${m("b")}: ${m(`b = ${y} - ${paren(mm * x)} = ${b}`)}`, `So the line is ${m(`y = ${lin(mm, b)}`)}`],
       });
     },
   },
@@ -717,7 +729,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
         prompt: `Which is the equation of the line through ${m(pt(x1, mm * x1 + b))} and ${m(pt(x2, mm * x2 + b))}?`,
         correct: m(`y = ${lin(mm, b)}`),
         wrong: [m(`y = ${lin(-mm, b)}`), m(`y = ${lin(mm, -b)}`), m(`y = ${lin(b, mm)}`), m(`y = ${lin(mm, b + mm)}`)],
-        solution: [`Slope: ${m(`m = \\frac{${mm * x2 + b} - ${paren(mm * x1 + b)}}{${x2} - ${paren(x1)}} = ${mm}`)}`, `Use ${m(`(${x1}, ${mm * x1 + b})`)} to find ${m("b")}: ${m(`${mm * x1 + b} = ${mm}(${x1}) + b`)}, so ${m(`b = ${b}`)}`, `Equation: ${m(`y = ${lin(mm, b)}`)}`],
+        solution: [`Slope: ${m(`m = \\frac{${mm * x2 + b} - ${paren(mm * x1 + b)}}{${x2} - ${paren(x1)}} = ${mm}`)}`, `Use ${m(`(${x1}, ${mm * x1 + b})`)} to find ${m("b")}: ${m(`${mm * x1 + b} = ${times(mm, `(${x1})`)} + b`)}, so ${m(`b = ${b}`)}`, `Equation: ${m(`y = ${lin(mm, b)}`)}`],
       });
     },
   },
@@ -733,7 +745,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
       return numQ({
         prompt: `A line passes through ${m(pt(x1, mm * x1 + b))} and ${m(pt(x2, mm * x2 + b))}. What is its ${m("y")}-intercept?`,
         answer: b,
-        solution: [`Slope: ${m(`m = \\frac{${mm * x2 + b} - ${paren(mm * x1 + b)}}{${x2} - ${x1}} = ${mm}`)}`, `Substitute one point: ${m(`${mm * x1 + b} = ${mm}(${x1}) + b`)}, so ${m(`b = ${b}`)}`],
+        solution: [`Slope: ${m(`m = \\frac{${mm * x2 + b} - ${paren(mm * x1 + b)}}{${x2} - ${x1}} = ${mm}`)}`, `Substitute one point: ${m(`${mm * x1 + b} = ${times(mm, `(${x1})`)} + b`)}, so ${m(`b = ${b}`)}`],
       });
     },
   },
@@ -815,7 +827,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
         prompt: `Which line is parallel to ${m(`y = ${lin(mm, b0)}`)} and passes through ${m(pt(x, yy))}?`,
         correct: m(`y = ${lin(mm, b)}`),
         wrong: [m(`y = ${lin(mm, yy)}`), m(`y = ${lin(-mm, yy + mm * x)}`), m(`y = ${lin(mm, b0)}`), m(`y = ${lin(mm, yy + mm * x)}`)],
-        solution: [`Parallel lines have the same slope, so ${m(`m = ${mm}`)}`, `Substitute the point: ${m(`${yy} = ${mm}(${x}) + b`)}, so ${m(`b = ${b}`)}`, `Equation: ${m(`y = ${lin(mm, b)}`)}`],
+        solution: [`Parallel lines have the same slope, so ${m(`m = ${mm}`)}`, `Substitute the point: ${m(`${yy} = ${times(mm, `(${x})`)} + b`)}, so ${m(`b = ${b}`)}`, `Equation: ${m(`y = ${lin(mm, b)}`)}`],
       });
     },
   },
@@ -827,7 +839,7 @@ const l8 = lessonTemplates("a1.l8", "linear-models", [
       const rate = r.int(2, 10);
       const hours = r.int(5, 20);
       const ctx = r.pick([
-        { s: `A phone battery is at ${rate * hours}% and drops ${rate}% per hour.`, u: "hours" },
+        { s: `A phone battery is at ${rate * hours}% and drops ${rate} percentage points per hour.`, u: "hours" },
         { s: `A candle is ${rate * hours} mm tall and burns ${rate} mm per hour.`, u: "hours" },
         { s: `A water jug holds ${rate * hours} cups and a team drinks ${rate} cups per minute.`, u: "minutes" },
       ]);

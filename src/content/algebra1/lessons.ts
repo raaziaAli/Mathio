@@ -50,14 +50,14 @@ export const lessons: Lesson[] = [
         "Groups that test both Kai's and Mira's expressions with more than one value.",
       ],
       misconceptions: [
-        "Writing \\(3(t + 5)\\) or \\(8t\\): applying the fee to every taco.",
+        "Writing \\(3(t + 5)\\), which equals \\(3t + 15\\) and counts the fee three times, or \\(8t\\), which charges the $5 fee on every taco.",
         "Evaluating \\(2x^2\\) at \\(x = -2\\) as \\(-8\\) or as \\((2 \\cdot -2)^2 = 16\\).",
         "Combining unlike terms: \\(5a + 7 = 12a\\).",
       ],
       answers: [
         "1 taco: $8, 2: $11, 3: $14, 6: $23.",
         "\\(3t + 5\\)",
-        "Kai: \\(5 + 3(2) = 11\\), correct. Mira: \\(3(7) = 21\\); her expression charges the $5 fee on every taco.",
+        "Kai: \\(5 + 3(2) = 11\\), correct. Mira: \\(3(7) = 21\\). Her expression equals \\(3t + 15\\): $3 per taco plus a $15 fee, so the fee is counted three times.",
         "\\(2.5t + 8\\); 12 tacos cost $38.",
         "6 tacos: both trucks charge $23.",
         "Exit 1: \\(2(4) + 6 = 14\\)",
@@ -445,7 +445,7 @@ export const lessons: Lesson[] = [
     exitCheck: [
       "Write the equation of the line with slope \\(-2\\) through \\((3, 1)\\).",
       "Write the equation of the line through \\((0, -3)\\) and \\((4, 5)\\).",
-      "A phone at 80% battery loses 5% each hour. Write an equation for the battery level and find when it reaches 0%.",
+      "A phone at 80% battery drops 5 percentage points each hour (80%, 75%, 70%, ...). Write an equation for the battery level and find when it reaches 0%.",
     ],
     teacher: {
       timing: ["Launch: 6 min", "Explore: 24 min", "Discuss and key ideas: 10 min", "Exit check: 5 min"],

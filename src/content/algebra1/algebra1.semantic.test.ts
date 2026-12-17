@@ -5,7 +5,7 @@
  */
 import { evaluate } from "mathjs";
 import { describe, expect, it } from "vitest";
-import { getTemplate } from "@/content";
+import { getTemplate, questionTemplates } from "@/content";
 import { parseNumber } from "@/lib/questions/grade";
 import { Rng } from "@/lib/questions/rng";
 import type { GeneratedQuestion } from "@/lib/questions/types";
@@ -72,7 +72,7 @@ describe("Lesson 1: expressions", () => {
   });
   run("a1.l1.9", (q) => {
     const expr = math(q.prompt)[0];
-    const hours = Number(q.prompt.match(/a (\d+)-hour/)![1]);
+    const hours = Number(q.prompt.match(/an? (\d+)-hour/)![1]);
     expect(num(q)).toBeCloseTo(ev(expr, { h: hours }));
   });
   run("a1.l1.10", (q) => {
@@ -132,6 +132,8 @@ describe("Lesson 3: variables on both sides", () => {
   run("a1.l3.11", (q) => {
     const [h1, r1, h2, r2] = [...q.prompt.matchAll(/(\d+) cm/g)].map((m) => Number(m[1]));
     expect(h1 - r1 * num(q)).toBe(h2 - r2 * num(q));
+    // Both candles must still be burning when they reach the same height.
+    expect(h2 - r2 * num(q)).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -317,5 +319,34 @@ describe("Lesson 8: linear models", () => {
   run("a1.l8.12", (q, seed) => {
     const lines = [...q.prompt.matchAll(/\$(\d+) to join plus \$(\d+) per month/g)].map((m) => [Number(m[1]), Number(m[2])]);
     expect(lines[0][0] + lines[0][1] * num(q), `seed ${seed}`).toBe(lines[1][0] + lines[1][1] * num(q));
+  });
+});
+
+describe("robustness", () => {
+  it("every Algebra 1 template generates without errors for 5,000 seeds", () => {
+    const failures: string[] = [];
+    for (const t of questionTemplates.filter((x) => x.id.startsWith("a1."))) {
+      for (let seed = 0; seed < 5000; seed++) {
+        try {
+          t.generate(new Rng(seed));
+        } catch (e) {
+          failures.push(`${t.id} seed ${seed}: ${(e as Error).message}`);
+        }
+      }
+    }
+    expect(failures.slice(0, 5)).toEqual([]);
+  });
+
+  it("formats coefficients of 1 without a visible 1", () => {
+    for (const t of questionTemplates.filter((x) => x.id.startsWith("a1."))) {
+      for (let seed = 0; seed < 300; seed++) {
+        const q = t.generate(new Rng(seed));
+        for (const text of [q.prompt, ...(q.solution ?? [])]) {
+          for (const tex of math(text)) {
+            expect(tex, `${t.id} seed ${seed}`).not.toMatch(/(^|[^\d.])1(x|t|n|h|\()|\+ 1x/);
+          }
+        }
+      }
+    }
   });
 });

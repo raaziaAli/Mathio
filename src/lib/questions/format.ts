@@ -83,3 +83,15 @@ export function m(latex: string | number): string {
 export function num(n: number): string {
   return `${Math.round(n * 1e6) / 1e6}`;
 }
+
+/** Coefficient times a factor without "1(...)": times(1, "(3)") -> "(3)", times(-1, "(3)") -> "-(3)", times(2, "(3)") -> "2(3)". */
+export function times(a: number, factor: string): string {
+  if (a === 1) return factor;
+  if (a === -1) return `-${factor}`;
+  return `${a}${factor}`;
+}
+
+/** Signed coefficient times a factor for appending: plusTimes(1, "(2)") -> "+ (2)", plusTimes(-3, "(2)") -> "- 3(2)". */
+export function plusTimes(a: number, factor: string): string {
+  return `${a >= 0 ? "+" : "-"} ${Math.abs(a) === 1 ? "" : Math.abs(a)}${factor}`;
+}

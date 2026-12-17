@@ -1,9 +1,11 @@
 import { lessonTemplates, mcQ, numQ, writtenQ } from "@/lib/questions/builders";
-import { coef, frac, fracText, lin, m, paren, plusMinus, plusTerm } from "@/lib/questions/format";
+import { coef, frac, fracText, lin, m, paren, plusMinus, plusTerm, plusTimes, times } from "@/lib/questions/format";
 import { inequalitySteps, linearSteps } from "@/lib/questions/steps";
 import type { QuestionTemplate } from "@/lib/questions/types";
 
 const ineq = (op: string, k: string | number) => m(`x ${op} ${k}`);
+/** n/d exactly, plus a rounded decimal when it isn't a whole number: "\frac{51}{8} \approx 6.38". */
+const approx = (n: number, d: number) => (n % d === 0 ? `${n / d}` : `${frac(n, d)} \\approx ${Math.round((n / d) * 100) / 100}`);
 const OPS = { lt: "<", gt: ">", le: "\\le", ge: "\\ge" } as const;
 const FLIP = { "<": ">", ">": "<", "\\le": "\\ge", "\\ge": "\\le" } as const;
 type Op = (typeof OPS)[keyof typeof OPS];
@@ -18,7 +20,7 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
       const a = r.nonzero(-9, 9, [1, -1]);
       const b = r.nonzero(-12, 12);
       const v = r.nonzero(-6, 6);
-      return numQ({ prompt: `Evaluate ${m(lin(a, b))} when ${m(`x = ${v}`)}.`, answer: a * v + b, solution: [`Substitute ${m(v)} for ${m("x")}: ${m(`${a}(${v}) ${plusMinus(b)}`)}`, `Multiply first, then add: ${m(`${a * v} ${plusMinus(b)} = ${a * v + b}`)}`] });
+      return numQ({ prompt: `Evaluate ${m(lin(a, b))} when ${m(`x = ${v}`)}.`, answer: a * v + b, solution: [`Substitute ${m(v)} for ${m("x")}: ${m(`${times(a, `(${v})`)} ${plusMinus(b)}`)}`, `Multiply first, then add: ${m(`${a * v} ${plusMinus(b)} = ${a * v + b}`)}`] });
     },
   },
   {
@@ -30,7 +32,7 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
       const b = r.nonzero(-6, 6);
       const v = r.nonzero(-5, 5);
       const expr = `${coef(a, "x^2")} ${plusTerm(b)}`;
-      return numQ({ prompt: `Evaluate ${m(expr)} when ${m(`x = ${v}`)}.`, answer: a * v * v + b * v, solution: [`Substitute ${m(v)} for ${m("x")}: ${m(`${a}(${v})^2 ${plusMinus(b)}(${v})`)}`, `Exponent first: ${m(`(${v})^2 = ${v * v}`)}, so ${m(`${a}(${v * v}) ${plusMinus(b)}(${v}) = ${a * v * v} ${plusMinus(b * v)} = ${a * v * v + b * v}`)}`] });
+      return numQ({ prompt: `Evaluate ${m(expr)} when ${m(`x = ${v}`)}.`, answer: a * v * v + b * v, solution: [`Substitute ${m(v)} for ${m("x")}: ${m(`${times(a, `(${v})^2`)} ${plusTimes(b, `(${v})`)}`)}`, `Exponent first: ${m(`(${v})^2 = ${v * v}`)}, so ${m(`${times(a, `(${v * v})`)} ${plusTimes(b, `(${v})`)} = ${a * v * v} ${plusMinus(b * v)} = ${a * v * v + b * v}`)}`] });
     },
   },
   {
@@ -151,7 +153,7 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
       const fee = r.int(5, 25);
       const h = r.int(2, 9);
       return numQ({
-        prompt: `A kayak rental costs ${m(`${rate}h + ${fee}`)} dollars for ${m("h")} hours. How many dollars does a ${h}-hour rental cost?`,
+        prompt: `A kayak rental costs ${m(`${rate}h + ${fee}`)} dollars for ${m("h")} hours. How many dollars does ${h === 8 ? "an" : "a"} ${h}-hour rental cost?`,
         answer: rate * h + fee,
       });
     },
@@ -180,10 +182,10 @@ const l1 = lessonTemplates("a1.l1", "expressions", [
       const c = r.int(1, 6);
       // k(ax - b) + cx = (ka + c)x - kb
       return mcQ(r, {
-        prompt: `Which expression is equivalent to ${m(`${k}(${a}x - ${b}) + ${c}x`)}?`,
+        prompt: `Which expression is equivalent to ${m(`${k}(${a}x - ${b}) ${plusTerm(c)}`)}?`,
         correct: m(lin(k * a + c, -k * b)),
         wrong: [m(lin(k * a + c, -b)), m(lin(k * a + k * c, -k * b)), m(lin(a + c, -k * b)), m(lin(k * a + c, k * b))],
-        solution: [`Distribute: ${m(`${lin(k * a, -k * b)} + ${c}x`)}`, `Combine the ${m("x")}-terms: ${m(lin(k * a + c, -k * b))}`],
+        solution: [`Distribute: ${m(`${lin(k * a, -k * b)} ${plusTerm(c)}`)}`, `Combine the ${m("x")}-terms: ${m(lin(k * a + c, -k * b))}`],
       });
     },
   },
@@ -622,13 +624,15 @@ const l3 = lessonTemplates("a1.l3", "variables-both-sides", [
       const t = r.int(2, 9);
       const r1 = r.int(3, 6);
       const r2 = r.int(1, r1 - 1);
-      const h2 = r.int(15, 25);
+      // Both candles must still be burning when they match: at time t each is `left` cm tall.
+      const left = r.int(2, 12);
+      const h2 = r2 * t + left;
       const h1 = h2 + (r1 - r2) * t;
       return numQ({
         prompt: `Candle A is ${h1} cm tall and burns ${r1} cm per hour. Candle B is ${h2} cm tall and burns ${r2} cm per hour. After how many hours will they be the same height?`,
         answer: t,
-        display: `${m(`${h1} - ${r1}t = ${h2} - ${r2}t`)}, so ${t} hours`,
-        solution: [`Height of each candle after ${m("t")} hours: A is ${m(`${h1} - ${r1}t`)}, B is ${m(`${h2} - ${r2}t`)}`, `Set them equal and collect ${m("t")} on one side: ${m(`${h1 - h2} = ${r1 - r2}t`)}`, `Divide: ${m(`t = ${t}`)}`],
+        display: `${m(`${h1} - ${r1}t = ${h2} ${plusTerm(-r2, "t")}`)}, so ${t} hours`,
+        solution: [`Height of each candle after ${m("t")} hours: A is ${m(`${h1} - ${r1}t`)}, B is ${m(`${h2} ${plusTerm(-r2, "t")}`)}`, `Set them equal and collect ${m("t")} on one side: ${m(`${h1 - h2} = ${coef(r1 - r2, "t")}`)}`, ...(r1 - r2 === 1 ? [] : [`Divide: ${m(`t = ${t}`)}`]), `Check: after ${t} hours both candles are ${left} cm tall, so both are still burning.`],
       });
     },
   },
@@ -697,7 +701,7 @@ const l4 = lessonTemplates("a1.l4", "inequalities", [
         prompt: `${ctx.start} $${budget} ${ctx.cap}. There is a fixed cost of $${fixed}, and ${ctx.item} cost $${price} ${ctx.per}. What is the greatest number of ${ctx.item} that can be bought?`,
         answer: max,
         display: `${m(`${price}n + ${fixed} \\le ${budget}`)}, so ${max}`,
-        solution: [`Write an inequality: ${m(`${price}n + ${fixed} \\le ${budget}`)}`, `Subtract ${fixed}: ${m(`${price}n \\le ${budget - fixed}`)}`, `Divide by ${price}: ${m(`n \\le ${Math.round(((budget - fixed) / price) * 100) / 100}`)}`, `You can't buy part of one, so the greatest whole number is ${max}.`],
+        solution: [`Write an inequality: ${m(`${price}n + ${fixed} \\le ${budget}`)}`, `Subtract ${fixed}: ${m(`${price}n \\le ${budget - fixed}`)}`, `Divide by ${price}: ${m(`n \\le ${approx(budget - fixed, price)}`)}`, `You can't buy part of one, so the greatest whole number is ${max}.`],
       });
     },
   },
@@ -719,8 +723,8 @@ const l4 = lessonTemplates("a1.l4", "inequalities", [
       return numQ({
         prompt: `A team needs at least $${goal}. They already have $${have} and earn $${per} for each ${ctx.each}. What is the least number of ${ctx.plural} needed to reach the goal?`,
         answer: min,
-        display: `${m(`${per}j + ${have} \\ge ${goal}`)}, so ${min}`,
-        solution: [`Write an inequality: ${m(`${per}j + ${have} \\ge ${goal}`)}`, `Subtract ${have}: ${m(`${per}j \\ge ${goal - have}`)}`, `Divide by ${per}: ${m(`j \\ge ${Math.round(((goal - have) / per) * 100) / 100}`)}`, `Round up to a whole number, since rounding down would fall short: ${min}.`],
+        display: `${m(`${per}n + ${have} \\ge ${goal}`)}, so ${min}`,
+        solution: [`Write an inequality: ${m(`${per}n + ${have} \\ge ${goal}`)}`, `Subtract ${have}: ${m(`${per}n \\ge ${goal - have}`)}`, `Divide by ${per}: ${m(`n \\ge ${approx(goal - have, per)}`)}`, `Round up to a whole number, since rounding down would fall short: ${min}.`],
       });
     },
   },
@@ -835,7 +839,7 @@ const l4 = lessonTemplates("a1.l4", "inequalities", [
         prompt: `Solve ${m(`${lin(a, b)} ${op} ${lin(c, d)}`)}.`,
         correct: ineq(s.op, s.k),
         wrong: [ineq(FLIP[s.op], s.k), ineq(s.op, -x), ineq(FLIP[s.op], -x)],
-        solution: inequalitySteps(a - c, b, d, op, FLIP[op], [`${c > 0 ? "Subtract" : "Add"} ${m(`${Math.abs(c)}x`)} ${c > 0 ? "from" : "to"} both sides: ${m(`${lin(a - c, b)} ${op} ${d}`)}`]),
+        solution: inequalitySteps(a - c, b, d, op, FLIP[op], [`${c > 0 ? "Subtract" : "Add"} ${m(coef(Math.abs(c)))} ${c > 0 ? "from" : "to"} both sides: ${m(`${lin(a - c, b)} ${op} ${d}`)}`]),
       });
     },
   },

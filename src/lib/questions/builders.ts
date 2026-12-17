@@ -1,6 +1,31 @@
 import { m } from "./format";
-import type { Rng } from "./rng";
+import { Rng } from "./rng";
 import type { GeneratedQuestion, QuestionTemplate, QuestionType } from "./types";
+
+/** Thrown when a multiple choice question can't produce enough distinct wrong choices for some numbers. */
+export class NotEnoughChoicesError extends Error {
+  constructor(prompt: string) {
+    super(`Not enough distinct distractors for: ${prompt}`);
+  }
+}
+
+/**
+ * Some random numbers make a question degenerate (e.g. two choices coincide). Rather than crash, try again
+ * with numbers drawn deterministically from the same seed, so a saved question always comes out the same.
+ */
+export function withRetry(generate: (rng: Rng) => GeneratedQuestion): (rng: Rng) => GeneratedQuestion {
+  return (rng) => {
+    let r = rng;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return generate(r);
+      } catch (e) {
+        if (!(e instanceof NotEnoughChoicesError) || attempt >= 20) throw e;
+        r = new Rng(Math.floor(r.next() * 2 ** 31) + attempt);
+      }
+    }
+  };
+}
 
 /** Multiple choice: removes duplicate distractors, keeps up to 3, and shuffles. */
 export function mcQ(
@@ -9,7 +34,7 @@ export function mcQ(
 ): GeneratedQuestion {
   const wrong = [...new Set(opts.wrong.filter((w) => w !== opts.correct))].slice(0, 3);
   if (wrong.length < 2) {
-    throw new Error(`Not enough distinct distractors for: ${opts.prompt}`);
+    throw new NotEnoughChoicesError(opts.prompt);
   }
   return {
     type: "mc",
@@ -71,5 +96,5 @@ export function lessonTemplates(
     generate: (rng: Rng) => GeneratedQuestion;
   }>,
 ): QuestionTemplate[] {
-  return defs.map((d, i) => ({ id: `${prefix}.${i + 1}`, lesson, ...d }));
+  return defs.map((d, i) => ({ id: `${prefix}.${i + 1}`, lesson, ...d, generate: withRetry(d.generate) }));
 }
