@@ -10,6 +10,8 @@ export interface Lesson {
   goals: string[];
   /** A short, low-floor problem that starts class (5–10 minutes). */
   launch: string;
+  /** Optional diagram for the launch: a self-contained SVG string built by our own code (see lib/figures). */
+  launchFigure?: string;
   /** The main exploration, done in pairs or small groups. */
   explore: string[];
   /** Questions the teacher uses to pull the big idea out of student work. */

@@ -1,4 +1,5 @@
 import type { GeneratedQuestion } from "@/lib/questions/types";
+import { Figure } from "./Figure";
 import { RichText } from "./RichText";
 
 const letters = "ABCDEFGH";
@@ -24,6 +25,7 @@ export function QuestionView({
           <span className="ml-2 text-xs text-muted">
             ({question.points} {question.points === 1 ? "pt" : "pts"})
           </span>
+          <Figure svg={question.figure} />
           {question.choices && (
             <ol className="mt-2 grid gap-1 sm:grid-cols-2">
               {question.choices.map((c, i) => (

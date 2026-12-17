@@ -11,6 +11,7 @@ export interface PracticeQuestion {
   skill: string;
   type: QuestionType;
   prompt: string;
+  figure?: string;
   choices?: string[];
 }
 
@@ -34,7 +35,7 @@ export async function nextPracticeQuestion(lesson: string, templateId?: string, 
   }
   const seed = newSeed();
   const q = t.generate(new Rng(seed));
-  return { templateId: t.id, seed, skill: t.skill, type: q.type, prompt: q.prompt, choices: q.choices };
+  return { templateId: t.id, seed, skill: t.skill, type: q.type, prompt: q.prompt, figure: q.figure, choices: q.choices };
 }
 
 export async function checkPracticeAnswer(templateId: string, seed: number, response: string): Promise<PracticeResult | null> {
