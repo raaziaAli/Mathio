@@ -28,6 +28,8 @@ export interface GeneratedQuestion {
   answerDisplay: string;
   /** Rubric for written questions. */
   rubric?: string;
+  /** Worked solution, one step per entry (rich text). Shown in practice mode, answer keys and student review. */
+  solution?: string[];
   points: number;
   /** Allowed absolute error for numeric answers (default 1e-6). */
   tolerance?: number;

@@ -6,6 +6,7 @@ import { RichText } from "@/components/RichText";
 import { StudentForm } from "@/components/StudentForm";
 import { getAssessmentByCode } from "@/lib/data";
 import { generateItem } from "@/lib/questions/generate";
+import { personalize, randomVariant } from "@/lib/questions/personalize";
 
 export const metadata: Metadata = { title: "Assessment" };
 
@@ -31,13 +32,15 @@ export default async function TakeAssessment(props: PageProps<"/a/[code]">) {
       </div>
     );
   }
-  const questions = a.items.map(generateItem);
+  // With unique versions on, each visit draws its own numbers; the variant travels with the form.
+  const variant = a.uniquePerStudent ? randomVariant() : 0;
+  const questions = personalize(a.items, variant).map(generateItem);
   return (
     <div>
       <h1 className="h2">{a.title}</h1>
       <p className="mt-1 text-muted">{questions.length} questions. Answer each one, then submit at the bottom.</p>
       <div className="mt-6">
-        <StudentForm action={submitAnswers.bind(null, a.shareCode, a.version)}>
+        <StudentForm action={submitAnswers.bind(null, a.shareCode, a.version, variant)}>
           <div className="card p-5">
             <label htmlFor="studentName" className="label">
               Your name

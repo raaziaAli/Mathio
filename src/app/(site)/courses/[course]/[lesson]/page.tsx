@@ -16,9 +16,9 @@ export async function generateMetadata(props: PageProps<"/courses/[course]/[less
   return { title: l ? `Lesson ${l.number}: ${l.title}` : "Lesson" };
 }
 
-function Section({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
+function Section({ title, children, className = "", id }: { title: string; children: React.ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`print-break mt-8 ${className}`}>
+    <section id={id} className={`print-break mt-8 scroll-mt-6 ${className}`}>
       <h2 className="h3 mb-3 border-b border-line pb-1">{title}</h2>
       {children}
     </section>
@@ -56,6 +56,9 @@ export default async function LessonPage(props: PageProps<"/courses/[course]/[le
 
       <div className="no-print mt-5 flex flex-wrap gap-2">
         <PrintButton label="Print student handout" />
+        <Link href={`/practice/${lesson.slug}`} className="btn-primary">
+          Practice this lesson
+        </Link>
       </div>
 
       <Section title="Learning goals">
@@ -96,7 +99,7 @@ export default async function LessonPage(props: PageProps<"/courses/[course]/[le
         </ul>
       </Section>
 
-      <Section title="Key ideas">
+      <Section title="Key ideas" id="key-ideas">
         <div className="card space-y-3 p-5">
           {lesson.keyIdeas.map((k, i) => (
             <p key={i}>
