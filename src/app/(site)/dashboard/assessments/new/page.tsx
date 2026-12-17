@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createBlank, createFromPremade } from "@/app/actions/assessments";
+import { getCourse } from "@/content";
 import { premadeAssessments, type PremadeKind } from "@/content/premade";
 import { requireTeacher } from "@/lib/auth";
 
@@ -41,6 +42,7 @@ export default async function NewAssessment() {
               .map((p) => (
                 <form key={p.id} action={createFromPremade.bind(null, p.id)} className="card flex flex-col justify-between gap-3 p-4">
                   <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-brand">{getCourse(p.courseSlug)?.title}</p>
                     <p className="font-semibold">{p.title}</p>
                     <p className="mt-1 text-sm text-muted">
                       {p.templateIds.length} questions · {p.description}
