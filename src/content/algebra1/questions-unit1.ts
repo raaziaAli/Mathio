@@ -688,9 +688,14 @@ const l4 = lessonTemplates("a1.l4", "inequalities", [
       const have = r.int(20, 150);
       const goal = have + per * r.int(5, 25) - r.int(0, per - 1);
       const min = Math.ceil((goal - have) / per);
-      const ctx = r.pick(["washing cars", "selling bracelets", "walking dogs", "mowing lawns"]);
+      const ctx = r.pick([
+        { each: "car they wash", plural: "cars" },
+        { each: "bracelet they sell", plural: "bracelets" },
+        { each: "dog they walk", plural: "dogs" },
+        { each: "lawn they mow", plural: "lawns" },
+      ]);
       return numQ({
-        prompt: `A team needs at least $${goal}. They already have $${have} and earn $${per} for each job ${ctx}. What is the least number of jobs they must do?`,
+        prompt: `A team needs at least $${goal}. They already have $${have} and earn $${per} for each ${ctx.each}. What is the least number of ${ctx.plural} needed to reach the goal?`,
         answer: min,
         display: `${m(`${per}j + ${have} \\ge ${goal}`)}, so ${min}`,
       });

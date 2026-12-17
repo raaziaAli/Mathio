@@ -572,7 +572,16 @@ const l7 = lessonTemplates("a1.l7", "slope-intercept", [
       return mcQ(r, {
         prompt: `Which point lies on the line ${m(`y = ${lin(a, b)}`)}?`,
         correct: m(pt(x, y)),
-        wrong: [m(pt(y, x)), m(pt(x, y + r.nonzero(-3, 3))), m(pt(x + 1, y - a)), m(pt(-x, y))],
+        // Classic slips (swapped coordinates, off by the slope), minus any that happen to lie on the line.
+        wrong: [
+          [y, x],
+          [x, y + r.nonzero(-3, 3)],
+          [x + 1, y - a],
+          [-x, y],
+          [x - 1, y + a + r.nonzero(1, 3)],
+        ]
+          .filter(([px, py]) => a * px + b !== py)
+          .map(([px, py]) => m(pt(px, py))),
       });
     },
   },

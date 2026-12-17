@@ -12,8 +12,8 @@ export async function SiteHeader() {
           <Logo />
         </Link>
         <nav className="flex items-center gap-1 text-sm sm:gap-3">
-          <Link href="/courses/algebra-1" className="btn-ghost">
-            Lessons
+          <Link href="/courses" className="btn-ghost">
+            Courses
           </Link>
           {teacher ? (
             <>

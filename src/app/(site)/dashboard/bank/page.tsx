@@ -40,10 +40,14 @@ export default async function Bank(props: PageProps<"/dashboard/bank">) {
         <input name="q" defaultValue={q} className="input" placeholder="Search skills" aria-label="Search skills" />
         <select name="lesson" defaultValue={lesson} className="input" aria-label="Lesson">
           <option value="">All lessons</option>
-          {lessons.map((l) => (
-            <option key={l.slug} value={l.slug}>
-              Lesson {l.number}: {l.title}
-            </option>
+          {courses.map((c) => (
+            <optgroup key={c.slug} label={c.title}>
+              {c.lessons.map((l) => (
+                <option key={l.slug} value={l.slug}>
+                  Lesson {l.number}: {l.title}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <select name="type" defaultValue={type} className="input" aria-label="Question type">

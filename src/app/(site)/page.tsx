@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { RichText } from "@/components/RichText";
-import { algebra1 } from "@/content/algebra1";
-import { questionTemplates } from "@/content";
+import { courses, questionTemplates } from "@/content";
 
 const features = [
   {
@@ -23,7 +22,7 @@ const features = [
 ];
 
 export default function Home() {
-  const lessonCount = algebra1.lessons.length;
+  const lessonCount = courses.reduce((n, c) => n + c.lessons.length, 0);
   return (
     <div>
       <section className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.2fr_1fr] md:py-20">
@@ -40,12 +39,13 @@ export default function Home() {
             <Link href="/signup" className="btn-primary px-5 py-3 text-base">
               Create a free account
             </Link>
-            <Link href="/courses/algebra-1" className="btn-secondary px-5 py-3 text-base">
-              Browse Algebra 1 lessons
+            <Link href="/courses" className="btn-secondary px-5 py-3 text-base">
+              Browse courses
             </Link>
           </div>
           <p className="mt-6 text-sm text-muted">
-            Now available: Algebra 1, Units 1–2 · {lessonCount} lessons · {questionTemplates.length} question templates
+            {courses.length} {courses.length === 1 ? "course" : "courses"} · {lessonCount} lessons · {questionTemplates.length} question
+            templates
           </p>
         </div>
         <div className="card relative self-start overflow-hidden p-6 shadow-sm">
