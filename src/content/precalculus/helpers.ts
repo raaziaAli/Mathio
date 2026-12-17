@@ -112,3 +112,24 @@ export const asc = (xs: number[]) => [...xs].sort((a, b) => a - b);
 
 /** Point as LaTeX. */
 export const pt = (x: number | string, y: number | string) => `(${x}, ${y})`;
+
+/** Signed constant to append, or nothing for 0: pm(3) -> " + 3", pm(-2) -> " - 2", pm(0) -> "". */
+export const pm = (n: number) => (n === 0 ? "" : n > 0 ? ` + ${n}` : ` - ${-n}`);
+
+/**
+ * A polynomial with x replaced by c, for worked solutions:
+ * subst([3, -3, 0, 8], -1) -> "3(-1)^3 - 3(-1)^2 + 8".
+ */
+export function subst(coeffs: number[], c: number): string {
+  const n = coeffs.length - 1;
+  let out = "";
+  coeffs.forEach((k, i) => {
+    if (k === 0) return;
+    const p = n - i;
+    const abs = Math.abs(k);
+    const body = p === 0 ? `${abs}` : `${abs === 1 ? "" : abs}(${c})${p === 1 ? "" : `^${p}`}`;
+    if (out === "") out = k < 0 ? `-${body}` : body;
+    else out += k < 0 ? ` - ${body}` : ` + ${body}`;
+  });
+  return out === "" ? "0" : out;
+}

@@ -50,6 +50,16 @@ describe("Pre-Calculus course", () => {
     for (const t of precalculusQuestions) expect(t.id.startsWith("pc."), t.id).toBe(true);
   });
 
+  it("gives a worked solution for every auto-graded question", () => {
+    for (const t of precalculusQuestions.filter((t) => t.type !== "written")) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const q = t.generate(new Rng(seed * 31));
+        expect(q.solution?.length, t.id).toBeGreaterThan(0);
+        expect(q.solution!.join(" "), t.id).not.toMatch(/(^|[^\d.])1x|\^1(?!\d)|\(x [+-] 0\)/);
+      }
+    }
+  });
+
   it("lists an answer for every explore task and exit check", () => {
     for (const l of precalculus.lessons) {
       expect(l.teacher.answers.length, l.slug).toBe(l.explore.length + l.exitCheck.length);
