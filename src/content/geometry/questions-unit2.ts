@@ -4,7 +4,7 @@ import type { Rng } from "@/lib/questions/rng";
 import type { QuestionTemplate } from "@/lib/questions/types";
 import type { Pt } from "@/lib/figures/svg";
 import { gridFigure, sharedFigure, triangleFigure, trianglePairFigure } from "./figures";
-import { angleExpr, pt } from "./util";
+import { angleExpr, pt, solved } from "./util";
 
 type XY = [number, number];
 const P = (p: XY) => pt(p[0], p[1]);
@@ -55,6 +55,7 @@ const l5 = lessonTemplates("geo.l5", "geo-translations-reflections", [
       return mcQ(r, {
         prompt: `Find the image of ${P(p)} under the translation ${rule(plus("x", a), plus("y", b))}.`,
         correct: P([p[0] + a, p[1] + b]),
+        explain: `add ${m(a)} to ${m("x")} and ${m(b)} to ${m("y")}`,
         wrong: [P([p[0] + b, p[1] + a]), P([p[0] - a, p[1] - b]), P([p[0] + a, p[1] - b]), P([p[0] - a, p[1] + b])],
       });
     },
@@ -71,6 +72,7 @@ const l5 = lessonTemplates("geo.l5", "geo-translations-reflections", [
       return mcQ(r, {
         prompt: `A translation maps ${m("A")}${P(p)} to ${m("A'")}${P(q)}. Which rule describes the translation?`,
         correct: rule(plus("x", a), plus("y", b)),
+        explain: `${m("x")} changes by ${m(a)} and ${m("y")} by ${m(b)}`,
         wrong: [rule(plus("x", -a), plus("y", -b)), rule(plus("x", b), plus("y", a)), rule(plus("x", a), plus("y", -b)), rule(plus("x", -a), plus("y", b))],
       });
     },
@@ -84,6 +86,7 @@ const l5 = lessonTemplates("geo.l5", "geo-translations-reflections", [
       return mcQ(r, {
         prompt: `Reflect ${P(p)} across the ${m("x")}-axis. What is the image?`,
         correct: P([p[0], -p[1]]),
+        explain: rule("x", "-y"),
         wrong: [P([-p[0], p[1]]), P([-p[0], -p[1]]), P([p[1], p[0]])],
       });
     },
@@ -97,6 +100,7 @@ const l5 = lessonTemplates("geo.l5", "geo-translations-reflections", [
       return mcQ(r, {
         prompt: `Reflect ${P(p)} across the ${m("y")}-axis. What is the image?`,
         correct: P([-p[0], p[1]]),
+        explain: rule("-x", "y"),
         wrong: [P([p[0], -p[1]]), P([-p[0], -p[1]]), P([p[1], p[0]])],
       });
     },
@@ -110,6 +114,7 @@ const l5 = lessonTemplates("geo.l5", "geo-translations-reflections", [
       return mcQ(r, {
         prompt: `Reflect ${P(p)} across the line ${m("y = x")}. What is the image?`,
         correct: P([p[1], p[0]]),
+        explain: rule("y", "x"),
         wrong: [P([-p[1], -p[0]]), P([-p[0], p[1]]), P([p[0], -p[1]]), P([-p[1], p[0]])],
       });
     },
@@ -130,6 +135,7 @@ const l5 = lessonTemplates("geo.l5", "geo-translations-reflections", [
       return mcQ(r, {
         prompt: `Reflect ${P(p)} across the line ${m(lineTex)}. What is the image?`,
         correct: P(img),
+        explain: `the image is the same distance from the line on the other side`,
         wrong: wrong.map(P),
         figure: gridFigure({ points: [{ p, label: "P" }], lines: [vertical ? [[k, -8], [k, 8]] : [[-8, k], [8, k]]] }),
       });
@@ -155,6 +161,7 @@ const l5 = lessonTemplates("geo.l5", "geo-translations-reflections", [
       return mcQ(r, {
         prompt: `Point ${P(p)} is translated by ${rule(plus("x", a), plus("y", b))} and then reflected across the ${m(axis)}-axis. What is the final image?`,
         correct: P(refl(t)),
+        explain: `translate first to get ${P(t)}, then reflect`,
         wrong: [P([wrongFirst[0] + a, wrongFirst[1] + b]), P(t), P(axis === "x" ? [-t[0], t[1]] : [t[0], -t[1]]), P([-t[0], -t[1]])],
       });
     },
@@ -206,6 +213,7 @@ const l5 = lessonTemplates("geo.l5", "geo-translations-reflections", [
       return mcQ(r, {
         prompt: `A reflection maps ${P(p)} to ${P(q)}. What is the line of reflection?`,
         correct: m(ans),
+        explain: "the line of reflection passes through the midpoint of the point and its image",
         wrong: [vertical ? `y = ${k}` : `x = ${k}`, vertical ? `x = ${2 * k}` : `y = ${2 * k}`, vertical ? `x = ${d}` : `y = ${d}`, vertical ? "y = x" : "y = -x"].map(m),
       });
     },
@@ -264,7 +272,7 @@ const l5 = lessonTemplates("geo.l5", "geo-translations-reflections", [
       const img = tri.map((p) => [-p[0], p[1] + b] as XY);
       return writtenQ({
         prompt: `${m("\\triangle ABC")} has vertices ${tri.map(P).join(", ")}. Its image ${m("\\triangle A'B'C'")} has vertices ${img.map(P).join(", ")}. Describe a sequence of transformations that maps ${m("\\triangle ABC")} onto ${m("\\triangle A'B'C'")}, and explain how you know your sequence works.`,
-        model: `Reflect across the ${m("y")}-axis, ${rule("-x", "y")}, then translate ${-b} units down, ${rule("x", plus("y", b))}. Checking ${m("A")}: ${P(tri[0])} ${m("\\to")} ${P([-tri[0][0], tri[0][1]])} ${m("\\to")} ${P(img[0])}, and the other vertices work the same way.`,
+        model: `Reflect across the ${m("y")}-axis, ${rule("-x", "y")}, then translate ${-b} ${b === -1 ? "unit" : "units"} down, ${rule("x", plus("y", b))}. Checking ${m("A")}: ${P(tri[0])} ${m("\\to")} ${P([-tri[0][0], tri[0][1]])} ${m("\\to")} ${P(img[0])}, and the other vertices work the same way.`,
         rubric: "1 pt: a correct sequence (reflection plus translation, in either order with matching rules). 1 pt: checks the sequence on the vertices or explains with coordinates.",
         figure: gridFigure({
           range: 7,
@@ -292,6 +300,7 @@ const l6 = lessonTemplates("geo.l6", "geo-rotations", [
       return mcQ(r, {
         prompt: `Rotate ${P(p)} by ${m("90^\\circ")} counterclockwise about the origin. What is the image?`,
         correct: P(ROT[90](p)),
+        explain: rule("-y", "x"),
         wrong: [P(ROT[270](p)), P([p[1], p[0]]), P(ROT[180](p)), P([-p[0], p[1]])],
       });
     },
@@ -305,6 +314,7 @@ const l6 = lessonTemplates("geo.l6", "geo-rotations", [
       return mcQ(r, {
         prompt: `Rotate ${P(p)} by ${m("180^\\circ")} about the origin. What is the image?`,
         correct: P(ROT[180](p)),
+        explain: rule("-x", "-y"),
         wrong: [P([-p[0], p[1]]), P([p[0], -p[1]]), P([-p[1], -p[0]]), P(ROT[90](p))],
       });
     },
@@ -319,6 +329,7 @@ const l6 = lessonTemplates("geo.l6", "geo-rotations", [
       return mcQ(r, {
         prompt: `Rotate ${P(p)} by ${phrase} about the origin. What is the image?`,
         correct: P(ROT[270](p)),
+        explain: rule("y", "-x"),
         wrong: [P(ROT[90](p)), P([p[1], p[0]]), P(ROT[180](p)), P([-p[1], -p[0]])],
       });
     },
@@ -369,6 +380,7 @@ const l6 = lessonTemplates("geo.l6", "geo-rotations", [
       return mcQ(r, {
         prompt: `Rotate ${P(p)} by ${k === 90 ? `${m("90^\\circ")} counterclockwise` : m("180^\\circ")} about the point ${P(c)}. What is the image?`,
         correct: P([c[0] + img[0], c[1] + img[1]]),
+        explain: `relative to the center the point is ${P(rel)}, which rotates to ${P(img)}; add the center back`,
         wrong: [P(naive), P(img), P([c[0] - img[0], c[1] - img[1]]), P([c[0] + img[1], c[1] + img[0]])],
       });
     },
@@ -568,6 +580,7 @@ const l7 = lessonTemplates("geo.l7", "geo-congruence", [
       return numQ({
         prompt: `${c.statement}. ${m(`${side(c.t1, 0, 1)} = ${lens[0]}`)}, ${m(`${side(c.t1, 1, 2)} = ${lens[1]}`)} and ${m(`${side(c.t1, 0, 2)} = ${lens[2]}`)}. Find ${m(side(c.t2, i, j))}.`,
         answer: lens[i === 0 && j === 1 ? 0 : i === 1 ? 1 : 2],
+        display: `${m(`\\overline{${side(c.t2, i, j)}}`)} corresponds to ${m(`\\overline{${side(c.t1, i, j)}}`)}, so it has length ${m(lens[i === 0 && j === 1 ? 0 : i === 1 ? 1 : 2])}`,
       });
     },
   },
@@ -609,6 +622,7 @@ const l7 = lessonTemplates("geo.l7", "geo-congruence", [
       return numQ({
         prompt: `${c.statement}. ${m(`${side(c.t1, i, j)} = ${lin(a, b)}`)} and ${m(`${side(c.t2, i, j)} = ${lin(k, v - k * x)}`)}. Find ${m("x")}.`,
         answer: x,
+        display: solved("Corresponding sides are congruent", `${lin(a, b)} = ${lin(k, v - k * x)}`, x),
       });
     },
   },
@@ -776,7 +790,7 @@ const l7 = lessonTemplates("geo.l7", "geo-congruence", [
       });
       return writtenQ({
         prompt: `${m("\\triangle ABC")} has vertices ${tri.map(P).join(", ")}, and ${m("\\triangle DEF")} has vertices ${img.map(P).join(", ")}. Explain why the triangles are congruent by describing rigid motions that map one onto the other.`,
-        model: `Rotate ${m("\\triangle ABC")} ${ROT_NAMES[k]} about the origin, then translate ${Math.abs(a)} units ${a > 0 ? "right" : "left"}. This maps ${m("A \\to D")}, ${m("B \\to E")}, ${m("C \\to F")}. Rigid motions keep lengths and angles, so the triangles are congruent.`,
+        model: `Rotate ${m("\\triangle ABC")} ${ROT_NAMES[k]} about the origin, then translate ${Math.abs(a)} ${Math.abs(a) === 1 ? "unit" : "units"} ${a > 0 ? "right" : "left"}. This maps ${m("A \\to D")}, ${m("B \\to E")}, ${m("C \\to F")}. Rigid motions keep lengths and angles, so the triangles are congruent.`,
         rubric: "1 pt: a correct sequence of rigid motions. 1 pt: states that rigid motions preserve lengths and angles, so the triangles are congruent.",
       });
     },
@@ -1005,6 +1019,7 @@ const l8 = lessonTemplates("geo.l8", "geo-triangle-congruence", [
       return numQ({
         prompt: `${m("\\triangle PQR \\cong \\triangle STU")} by SSS. ${m(`PQ = ${lin(a, v - a * x)}`)} and ${m(`ST = ${lin(k, v - k * x)}`)}. Find ${m("x")}.`,
         answer: x,
+        display: solved("Corresponding sides are congruent", `${lin(a, v - a * x)} = ${lin(k, v - k * x)}`, x),
       });
     },
   },
@@ -1022,7 +1037,7 @@ const l8 = lessonTemplates("geo.l8", "geo-triangle-congruence", [
         [7, 24, 25],
       ] as const);
       return numQ({
-        prompt: `Right triangles ${m("\\triangle ABC")} and ${m("\\triangle DEF")} have right angles at ${m("C")} and ${m("F")}. ${m(`AB = DE = ${c}`)} and ${m(`AC = DF = ${a}`)}. Which criterion makes them congruent, and what is ${m("EF")}? Enter ${m("EF")}.`,
+        prompt: `Right triangles ${m("\\triangle ABC")} and ${m("\\triangle DEF")} have right angles at ${m("C")} and ${m("F")}. ${m(`AB = DE = ${c}`)} and ${m(`AC = DF = ${a}`)}. The triangles are congruent by HL. Find ${m("EF")}.`,
         answer: b,
         display: `HL; ${m(`EF = BC = \\sqrt{${c}^2 - ${a}^2} = ${b}`)}`,
         figure: triangleFigure(
@@ -1089,7 +1104,7 @@ const l8 = lessonTemplates("geo.l8", "geo-triangle-congruence", [
     },
   },
   {
-    skill: "Equilateral triangle: find the side length",
+    skill: "Equilateral triangle: find the perimeter",
     difficulty: 2,
     type: "numeric",
     generate: (r) => {

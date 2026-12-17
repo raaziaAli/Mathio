@@ -36,3 +36,8 @@ export function triangleFromAngles(a: number, b: number): [Pt, Pt, Pt] {
     [ac * Math.cos(a * rad), ac * Math.sin(a * rad)],
   ];
 }
+
+/** Worked answer for a "find x" question: "Vertical angles are congruent: \(3x + 5 = 2x + 9\), so \(x = 4\)." */
+export function solved(reason: string, equation: string, x: number, extra = ""): string {
+  return `${reason}: ${m(equation)}, so ${m(`x = ${x}`)}${extra ? `. ${extra}` : ""}`;
+}

@@ -3,7 +3,7 @@ import { lin, m, num } from "@/lib/questions/format";
 import type { Rng } from "@/lib/questions/rng";
 import type { QuestionTemplate } from "@/lib/questions/types";
 import { gridFigure, intersectingLinesFigure, raysFigure, segmentFigure, transversalFigure, triangleFigure, zigzagFigure } from "./figures";
-import { angleExpr, pt, rootTex, triangleFromAngles } from "./util";
+import { angleExpr, pt, rootTex, solved, triangleFromAngles } from "./util";
 
 // ───────────── Lesson 1: Segments, midpoints and distance ─────────────
 
@@ -31,6 +31,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       return numQ({
         prompt: `Point ${m("B")} is between ${m("A")} and ${m("C")}. ${m(`AB = ${lin(p.a1, p.b1)}`)}, ${m(`BC = ${lin(p.a2, p.b2)}`)} and ${m(`AC = ${total}`)}. Find ${m("x")}.`,
         answer: p.x,
+        display: solved("Segment addition", `(${lin(p.a1, p.b1)}) + (${lin(p.a2, p.b2)}) = ${total}`, p.x),
         figure: segmentFigure({ names: ["A", "B", "C"], at: [0, p.v1 / total, 1], above: [lin(p.a1, p.b1), lin(p.a2, p.b2)], below: `AC = ${total}` }),
       });
     },
@@ -85,6 +86,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       return mcQ(r, {
         prompt: `Find the midpoint of the segment with endpoints ${pt(x1, y1)} and ${pt(x2, y2)}.`,
         correct: pt(h(x1 + x2), h(y1 + y2)),
+        explain: "average the x-coordinates and average the y-coordinates",
         wrong: [pt(h(x2 - x1), h(y2 - y1)), pt(x1 + x2, y1 + y2), pt(h(y1 + y2), h(x1 + x2)), pt(h(x1 + y1), h(x2 + y2))],
       });
     },
@@ -101,6 +103,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       return mcQ(r, {
         prompt: `${m("M")}${pt(mx, my)} is the midpoint of ${m("\\overline{AB}")}, and ${m("A")} is at ${pt(ax, ay)}. Find the coordinates of ${m("B")}.`,
         correct: pt(2 * mx - ax, 2 * my - ay),
+        explain: `B is as far past M as M is past A: ${m(`(2(${mx}) - ${ax < 0 ? `(${ax})` : ax}, 2(${my}) - ${ay < 0 ? `(${ay})` : ay})`)}`,
         wrong: [pt(num((ax + mx) / 2), num((ay + my) / 2)), pt(mx - ax, my - ay), pt(2 * ax - mx, 2 * ay - my), pt(mx + ax, my + ay)],
       });
     },
@@ -115,6 +118,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       return numQ({
         prompt: `On a number line, point ${m("P")} is at ${m(a)} and point ${m("Q")} is at ${m(b)}. What is the coordinate of the midpoint of ${m("\\overline{PQ}")}?`,
         answer: num((a + b) / 2),
+        display: `Average the coordinates: ${m(`\\frac{${a} + ${b < 0 ? `(${b})` : b}}{2} = ${num((a + b) / 2)}`)}`,
       });
     },
   },
@@ -132,6 +136,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       return numQ({
         prompt: `Find the distance between ${m("A")}${pt(A[0], A[1])} and ${m("B")}${pt(B[0], B[1])}.`,
         answer: q - p,
+        display: `Count along the grid line: ${m(`${q} - ${p < 0 ? `(${p})` : p} = ${q - p}`)}`,
         figure: gridFigure({ points: [{ p: A, label: "A" }, { p: B, label: "B" }], segments: [[A, B]] }),
       });
     },
@@ -205,6 +210,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       return mcQ(r, {
         prompt: `Find the exact distance between ${pt(x1, y1)} and ${pt(x2, y2)}. Write it in simplest radical form.`,
         correct: m(rootTex(n)),
+        explain: m(`\\sqrt{${dx}^2 + ${dy}^2} = \\sqrt{${n}}${rootTex(n) === `\\sqrt{${n}}` ? "" : ` = ${rootTex(n)}`}`),
         wrong: [m(`${dx + dy}`), m(rootTex(dx + dy)), m(rootTex(Math.abs(dx * dx - dy * dy))), m(`${n}`)],
       });
     },
@@ -248,6 +254,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       return mcQ(r, {
         prompt: `Point ${m("P")} is on ${m("\\overline{AB}")} with ${m("A")}${pt(ax, ay)} and ${m("B")}${pt(bx, by)}, so that ${m(`AP : PB = 1 : ${k}`)}. Find the coordinates of ${m("P")}.`,
         correct: at(1 / parts),
+        explain: `${m("P")} is ${m(`\\tfrac{1}{${parts}}`)} of the way from ${m("A")} to ${m("B")}`,
         wrong: [at(k / parts), at(-1 / parts), at(0.5), at(1 + 1 / parts), pt(num(ay + (by - ay) / parts), num(ax + (bx - ax) / parts))],
       });
     },
@@ -283,7 +290,7 @@ const l1 = lessonTemplates("geo.l1", "geo-distance-midpoint", [
       const y1 = r.int(-6, 2);
       return writtenQ({
         prompt: `Find the distance between ${pt(x1, y1)} and ${pt(x1 + a, y1 + b)} by drawing a right triangle. Label the legs, and explain how your work matches the distance formula.`,
-        model: `The legs are ${m(a)} (horizontal) and ${m(b)} (vertical). By the Pythagorean Theorem, ${m(`d^2 = ${a}^2 + ${b}^2 = ${c * c}`)}, so ${m(`d = ${c}`)}. The distance formula does the same thing: ${m("x_2 - x_1")} and ${m("y_2 - y_1")} are the legs.`,
+        model: `The legs are ${m(a)} (horizontal) and ${m(b)} (vertical). By the Pythagorean Theorem, ${m(`d^2 = ${a}^2 + ${b}^2 = ${c * c}`)}, so ${m(`d = ${c}`)}. The distance formula does the same thing: the horizontal change ${m("|x_2 - x_1|")} and the vertical change ${m("|y_2 - y_1|")} are the legs.`,
         rubric: "1 pt: correct legs and distance. 1 pt: explains that the coordinate differences are the legs of a right triangle.",
       });
     },
@@ -341,6 +348,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       return numQ({
         prompt: `Two lines intersect. A pair of vertical angles measure ${m(L1)} and ${m(L2)}. Find ${m("x")}.`,
         answer: x,
+        display: solved("Vertical angles are congruent", `${lin(e.a, e.b)} = ${lin(e.c, e.d)}`, x),
         figure: intersectingLinesFigure(v, [plainAngle(e.a, e.b), "", plainAngle(e.c, e.d), ""]),
       });
     },
@@ -403,6 +411,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       return mcQ(r, {
         prompt: `Two lines intersect as shown. How are ${m(`\\angle ${i}`)} and ${m(`\\angle ${j}`)} related?`,
         correct: vertical ? "They are vertical angles." : "They form a linear pair.",
+        explain: vertical ? "they are opposite each other where the lines cross" : "they are next to each other and their outer sides form a line",
         wrong: vertical
           ? ["They form a linear pair.", "They are complementary angles.", "They are corresponding angles."]
           : ["They are vertical angles.", "They are complementary angles.", "They are corresponding angles."],
@@ -463,6 +472,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
       return numQ({
         prompt: `${m("\\angle PQR")} is a right angle, and ${m("S")} is in its interior. ${m(`m\\angle PQS = ${angleExpr(s.a, s.b)}`)} and ${m(`m\\angle SQR = ${angleExpr(s.c, s.d)}`)}. Find ${m("x")}.`,
         answer: x,
+        display: solved("The two angles make up the right angle", `(${lin(s.a, s.b)}) + (${lin(s.c, s.d)}) = 90`, x),
         figure: raysFigure([25, 25 + s.v2 * 1.2, 25 + 108], ["Q", "R", "S", "P"], [plainAngle(s.c, s.d), plainAngle(s.a, s.b)]),
       });
     },
@@ -576,6 +586,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       return numQ({
         prompt: `${m("m \\parallel n")}. ${m(`m\\angle ${i} = ${angleExpr(e.a, e.b)}`)} and ${m(`m\\angle ${j} = ${angleExpr(e.c, e.d)}`)}. Find ${m("x")}.`,
         answer: x,
+        display: solved("Corresponding angles are congruent", `${lin(e.a, e.b)} = ${lin(e.c, e.d)}`, x),
         figure: transversalFigure(theta, { [i]: plainAngle(e.a, e.b), [j]: plainAngle(e.c, e.d) }, [i, j]),
       });
     },
@@ -614,6 +625,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       return numQ({
         prompt: `${m("m \\parallel n")}. ${m(`m\\angle ${i} = ${angleExpr(a, b)}`)} and ${m(`m\\angle ${j} = ${angleExpr(c, d)}`)}. Find ${m("x")}.`,
         answer: x,
+        display: solved("Same-side interior angles are supplementary", `(${lin(a, b)}) + (${lin(c, d)}) = 180`, x),
         figure: transversalFigure(theta, { [i]: plainAngle(a, b), [j]: plainAngle(c, d) }, [i, j]),
       });
     },
@@ -631,6 +643,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
       return numQ({
         prompt: `${m("m \\parallel n")}. ${m(`m\\angle ${i} = ${angleExpr(e.a, e.b)}`)} and ${m(`m\\angle ${j} = ${angleExpr(e.c, e.d)}`)}. Find ${m("x")}.`,
         answer: x,
+        display: solved("Alternate exterior angles are congruent", `${lin(e.a, e.b)} = ${lin(e.c, e.d)}`, x),
         figure: transversalFigure(theta, { [i]: plainAngle(e.a, e.b), [j]: plainAngle(e.c, e.d) }, [i, j]),
       });
     },
@@ -642,7 +655,7 @@ const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
     generate: (r) => {
       const rel = r.pick(["alternate interior", "corresponding", "same-side interior"] as const);
       const [i, j] = r.pick(PAIRS[rel]);
-      const a = r.int(40, 140);
+      const a = r.nonzero(40, 140, [90]);
       const parallel = r.next() < 0.5;
       const supp = rel === "same-side interior";
       const target = supp ? 180 - a : a;
@@ -813,7 +826,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       const ext = r.int(a + 30, Math.min(a + 85, 160));
       const b = ext - a;
       const p = r.int(2, 6);
-      const q = r.int(1, 4);
+      const q = r.nonzero(1, 5, [p]); // p = q would make the equation an identity
       return numQ({
         prompt: `In ${m("\\triangle ABC")}, ${m(`m\\angle A = ${a}^\\circ`)}, ${m(`m\\angle B = ${angleExpr(q, b - q * x)}`)}, and the exterior angle at ${m("C")} measures ${m(angleExpr(p, ext - p * x))}. Find ${m("x")}.`,
         answer: x,
@@ -846,7 +859,8 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       return mcQ(r, {
         prompt: `Two angles of a triangle measure ${m(`${a}^\\circ`)} and ${m(`${b}^\\circ`)}. Classify the triangle by its angles.`,
         correct: kind,
-        wrong: ["acute", "right", "obtuse", "equiangular"].filter((k) => k !== kind),
+        // An equiangular triangle is also acute, so "acute" is never offered against it.
+        wrong: ["acute", "right", "obtuse", "equiangular"].filter((k) => k !== kind && !(kind === "equiangular" && k === "acute")),
       });
     },
   },
@@ -867,7 +881,8 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       return mcQ(r, {
         prompt: `A triangle has sides of length ${sides.map((v) => m(v)).join(", ")}. Classify the triangle by its sides.`,
         correct: kind,
-        wrong: ["scalene", "isosceles", "equilateral", "right"].filter((k) => k !== kind),
+        // An equilateral triangle is also isosceles, so "isosceles" is never offered against it.
+        wrong: ["scalene", "isosceles", "equilateral", "right"].filter((k) => k !== kind && !(kind === "equilateral" && k === "isosceles")),
       });
     },
   },
@@ -881,6 +896,7 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
       return numQ({
         prompt: `The two acute angles of a right triangle measure ${m(angleExpr(s.a, s.b))} and ${m(angleExpr(s.c, s.d))}. Find ${m("x")}.`,
         answer: x,
+        display: solved("The acute angles of a right triangle are complementary", `(${lin(s.a, s.b)}) + (${lin(s.c, s.d)}) = 90`, x),
         figure: triangleFigure(triangleFromAngles(90, s.v1), { right: 0, angles: ["", plainAngle(s.a, s.b), plainAngle(s.c, s.d)], width: 340 }),
       });
     },
