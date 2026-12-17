@@ -9,9 +9,14 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <footer className="no-print border-t border-line py-8 text-sm text-muted">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-4">
           <p>MathIO: free math lessons and assessments for every classroom.</p>
-          <Link href="/courses/algebra-1" className="hover:text-ink">
-            Browse Algebra 1
-          </Link>
+          <div className="flex gap-4">
+            <Link href="/courses" className="hover:text-ink">
+              All courses
+            </Link>
+            <Link href="/a" className="hover:text-ink">
+              Students: join with a code
+            </Link>
+          </div>
         </div>
       </footer>
     </>
