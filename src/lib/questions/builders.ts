@@ -5,7 +5,7 @@ import type { GeneratedQuestion, QuestionTemplate, QuestionType } from "./types"
 /** Multiple choice: removes duplicate distractors, keeps up to 3, and shuffles. */
 export function mcQ(
   rng: Rng,
-  opts: { prompt: string; correct: string; wrong: string[]; points?: number; explain?: string },
+  opts: { prompt: string; correct: string; wrong: string[]; points?: number; explain?: string; figure?: string },
 ): GeneratedQuestion {
   const wrong = [...new Set(opts.wrong.filter((w) => w !== opts.correct))].slice(0, 3);
   if (wrong.length < 2) {
@@ -14,6 +14,7 @@ export function mcQ(
   return {
     type: "mc",
     prompt: opts.prompt,
+    figure: opts.figure,
     choices: rng.shuffle([opts.correct, ...wrong]),
     answer: opts.correct,
     answerDisplay: opts.explain ? `${opts.correct} (${opts.explain})` : opts.correct,
@@ -28,11 +29,13 @@ export function numQ(opts: {
   display?: string;
   points?: number;
   tolerance?: number;
+  figure?: string;
 }): GeneratedQuestion {
   const answer = String(opts.answer);
   return {
     type: "numeric",
     prompt: opts.prompt,
+    figure: opts.figure,
     answer,
     answerDisplay: opts.display ?? m(answer.replace(/^(-?)(\d+)\/(\d+)$/, "$1\\frac{$2}{$3}")),
     points: opts.points ?? 1,
@@ -46,10 +49,12 @@ export function writtenQ(opts: {
   model: string;
   rubric: string;
   points?: number;
+  figure?: string;
 }): GeneratedQuestion {
   return {
     type: "written",
     prompt: opts.prompt,
+    figure: opts.figure,
     answer: "",
     answerDisplay: opts.model,
     rubric: opts.rubric,

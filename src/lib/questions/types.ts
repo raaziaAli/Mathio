@@ -14,6 +14,8 @@ export type QuestionType = "mc" | "numeric" | "written";
 export interface GeneratedQuestion {
   type: QuestionType;
   prompt: string;
+  /** Optional diagram shown under the prompt: a self-contained SVG string built by our own code (see lib/figures). */
+  figure?: string;
   /** Multiple choice options (rich text), already shuffled. */
   choices?: string[];
   /**

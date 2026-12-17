@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { submitAnswers } from "@/app/actions/student";
+import { Figure } from "@/components/Figure";
 import { RichText } from "@/components/RichText";
 import { StudentForm } from "@/components/StudentForm";
 import { getAssessmentByCode } from "@/lib/data";
@@ -51,6 +52,7 @@ export default async function TakeAssessment(props: PageProps<"/a/[code]">) {
                   <span className="font-display font-semibold text-brand">{i + 1}.</span>
                   <div className="min-w-0 flex-1">
                     <RichText text={q.prompt} />
+                    <Figure svg={q.figure} />
                     {q.type === "mc" && (
                       <div className="mt-3 space-y-2">
                         {q.choices!.map((c, j) => (

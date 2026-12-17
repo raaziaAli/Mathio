@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createFromPremade } from "@/app/actions/assessments";
 import { PrintButton } from "@/components/PrintButton";
+import { Figure } from "@/components/Figure";
 import { RichText } from "@/components/RichText";
 import { getCourse, getLesson, templatesForLesson } from "@/content";
 import { premadeAssessments } from "@/content/premade";
@@ -70,6 +71,7 @@ export default async function LessonPage(props: PageProps<"/courses/[course]/[le
       <Section title="Launch">
         <div className="rounded-xl border-l-4 border-accent bg-accent-soft/60 p-4 text-lg">
           <RichText text={lesson.launch} />
+          <Figure svg={lesson.launchFigure} className="max-w-md" />
         </div>
       </Section>
 
