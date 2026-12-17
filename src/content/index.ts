@@ -1,10 +1,11 @@
 import type { QuestionTemplate } from "@/lib/questions/types";
 import { algebra1, algebra1Questions } from "./algebra1";
+import { calculus, calculusQuestions } from "./calculus";
 import type { Course, Lesson } from "./types";
 
-export const courses: Course[] = [algebra1];
+export const courses: Course[] = [algebra1, calculus];
 
-export const questionTemplates: QuestionTemplate[] = [...algebra1Questions];
+export const questionTemplates: QuestionTemplate[] = [...algebra1Questions, ...calculusQuestions];
 
 const templateById = new Map(questionTemplates.map((t) => [t.id, t]));
 

@@ -3,7 +3,7 @@
 Free, problem-first high school math lessons with a full assessment platform: a question bank, an assessment builder,
 printable tests with answer keys, online delivery by link or QR code, and auto-grading.
 
-**Now available:** Algebra 1, Units 1–2 (8 lessons, 100 question templates).
+**Now available:** Algebra 1, Units 1–2 (8 lessons, 100 question templates) and Calculus, Units 1–2 (8 lessons, 104 question templates).
 
 ## Features
 

@@ -186,10 +186,14 @@ export default async function Builder(props: PageProps<"/dashboard/assessments/[
             <h2 className="h3">Add questions</h2>
             <form className="mt-3 flex gap-2" method="get">
               <select name="lesson" defaultValue={lessonFilter} className="input" aria-label="Lesson">
-                {allLessons.map((l) => (
-                  <option key={l.slug} value={l.slug}>
-                    Lesson {l.number}: {l.title}
-                  </option>
+                {courses.map((c) => (
+                  <optgroup key={c.slug} label={c.title}>
+                    {c.lessons.map((l) => (
+                      <option key={l.slug} value={l.slug}>
+                        Lesson {l.number}: {l.title}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               <button className="btn-secondary">Go</button>
