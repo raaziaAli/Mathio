@@ -321,7 +321,7 @@ const l6 = lessonTemplates("a1.l6", "slope", [
     type: "numeric",
     generate: (r) => {
       const rate = r.int(3, 18);
-      const t1 = r.int(1, 4);
+      const t1 = r.int(2, 4);
       const t2 = t1 + r.int(2, 5);
       const base = r.int(10, 80);
       return numQ({

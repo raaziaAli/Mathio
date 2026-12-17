@@ -42,3 +42,9 @@ export interface QuestionTemplate {
   type: QuestionType;
   generate(rng: Rng): GeneratedQuestion;
 }
+
+/** One question on an assessment: a template plus the seed that fixes its numbers. */
+export interface AssessmentItem {
+  templateId: string;
+  seed: number;
+}

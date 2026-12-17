@@ -1,3 +1,4 @@
+import { m } from "./format";
 import type { Rng } from "./rng";
 import type { GeneratedQuestion, QuestionTemplate, QuestionType } from "./types";
 
@@ -33,7 +34,7 @@ export function numQ(opts: {
     type: "numeric",
     prompt: opts.prompt,
     answer,
-    answerDisplay: opts.display ?? answer,
+    answerDisplay: opts.display ?? m(answer.replace(/^(-?)(\d+)\/(\d+)$/, "$1\\frac{$2}{$3}")),
     points: opts.points ?? 1,
     tolerance: opts.tolerance,
   };

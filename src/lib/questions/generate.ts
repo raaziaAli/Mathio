@@ -1,12 +1,8 @@
 import { getTemplate } from "@/content";
 import { Rng } from "./rng";
-import type { GeneratedQuestion } from "./types";
+import type { AssessmentItem, GeneratedQuestion } from "./types";
 
-/** One question on an assessment: a template plus the seed that fixes its numbers. */
-export interface AssessmentItem {
-  templateId: string;
-  seed: number;
-}
+export type { AssessmentItem };
 
 /** Re-create the exact question for an item. Returns undefined if the template no longer exists. */
 export function generateItem(item: AssessmentItem): GeneratedQuestion | undefined {
