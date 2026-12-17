@@ -55,6 +55,9 @@ function dataTable(c: Bivariate, x: number[], y: number[]): string {
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
+/** Unit for a quantity of exactly 1: "minutes" -> "minute", "inches" -> "inch". */
+const one = (unit: string) => (unit.startsWith("thousand") ? unit : unit.replace(/inches$/, "inch").replace(/s$/, ""));
+
 /** Keep a generated response realistic: never negative, never above the context's cap. */
 function clampY(c: Bivariate, v: number): number {
   return round(Math.min(c.yMax ?? Infinity, Math.max(0, v)), c.dp);
@@ -441,8 +444,9 @@ const l6 = lessonTemplates("aps.l6", "aps-scatterplots-correlation", [
     difficulty: 1,
     type: "numeric",
     generate: (r) => {
-      const rv = (r.sign() * r.int(30, 97)) / 100;
       const flip = r.next() < 0.4;
+      // Signs follow real life: more training goes with lower race times; thicker trunks go with taller trees.
+      const rv = ((flip ? -1 : 1) * r.int(30, 97)) / 100;
       return numQ({
         solution: [
           flip
@@ -657,7 +661,7 @@ const l7 = lessonTemplates("aps.l7", "aps-least-squares-regression", [
         correct: `For each additional ${c.xUnit} of ${c.x}, the predicted ${c.y} ${dir} by about ${B} ${c.yUnit}.`,
         wrong: [
           `For each additional ${c.xUnit} of ${c.x}, the actual ${c.y} ${dir} by exactly ${B} ${c.yUnit}.`,
-          `For each additional ${B} ${c.xUnit}s of ${c.x}, the predicted ${c.y} ${dir} by 1 ${c.yUnit}.`,
+          `For each additional ${B} ${c.xUnit}s of ${c.x}, the predicted ${c.y} ${dir} by 1 ${one(c.yUnit)}.`,
           `When ${c.x} is 0, the predicted ${c.y} is ${B} ${c.yUnit}.`,
         ],
       });

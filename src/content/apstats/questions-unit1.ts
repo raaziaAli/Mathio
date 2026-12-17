@@ -1034,7 +1034,7 @@ const l4 = lessonTemplates("aps.l4", "aps-normal-distributions", [
       return numQ({
         solution: [
           `${v(a)} is ${m(a)} and ${v(b)} is ${m(b)} standard deviations from the mean.`,
-          `Add the empirical-rule areas between them (34%, 13.5%, 2.35% and 0.15% for the bands moving out from the mean): ${regions.slice(a + 4, b + 4).join("% + ")}% = ${p}%.`,
+          `Add the empirical-rule areas between them (34%, 13.5%, 2.35% and 0.15% for the bands moving out from the mean): ${b - a === 1 ? `${p}%` : `${regions.slice(a + 4, b + 4).join("% + ")}% = ${p}%`}.`,
         ],
         prompt: `The ${c.what} are approximately normal with mean ${mu} ${c.unit} and standard deviation ${sigma} ${c.unit}. Use the 68–95–99.7 rule: about what percent of values fall between ${v(a)} and ${v(b)} ${c.unit}? Enter the percent as a number, without the % sign.`,
         answer: p,
@@ -1265,7 +1265,7 @@ const l4 = lessonTemplates("aps.l4", "aps-normal-distributions", [
       const xB = round(muB + zB * sB, 1);
       const winner = zA > zB ? "Mia" : "Leo";
       return writtenQ({
-        prompt: `Mia scored ${xA} points in a shooting drill where the team mean was ${muA} and the standard deviation was ${sA}. Leo did ${xB} sit-ups in a fitness test where the class mean was ${muB} and the standard deviation was ${sB}. Who performed better relative to their group? Justify your answer.`,
+        prompt: `Mia long-jumped ${xA} feet at a track meet where the mean jump was ${muA} feet and the standard deviation was ${sA} feet. Leo had a vertical jump of ${xB} centimeters in a fitness test where the class mean was ${muB} centimeters and the standard deviation was ${sB} centimeters. Who performed better relative to their group? Justify your answer.`,
         model: `Mia: ${m(`z = \\frac{${xA} - ${muA}}{${sA}} = ${fixed(zA, 2)}`)}. Leo: ${m(`z = \\frac{${xB} - ${muB}}{${sB}} = ${fixed(zB, 2)}`)}. ${winner} performed better relative to their group, because ${winner}'s result is more standard deviations above the mean.`,
         rubric: "1 point: both z-scores computed correctly. 1 point: correct conclusion based on comparing z-scores, in context.",
       });

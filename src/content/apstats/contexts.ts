@@ -153,10 +153,10 @@ export const bivariate: Bivariate[] = [
 
 /** Correlations that are explained by a lurking variable. */
 export const lurking: Array<{ claim: string; lurk: string }> = [
-  { claim: "Cities with more libraries have more traffic accidents.", lurk: "population: larger cities have more of both" },
+  { claim: "Cities with more libraries have more traffic accidents.", lurk: "population, since larger cities have more of both" },
   { claim: "Days with higher ice cream sales have more sunburn cases.", lurk: "sunny, hot weather increases both" },
   { claim: "Students who own more books score higher on reading tests.", lurk: "family resources and time spent reading can affect both" },
-  { claim: "Towns with more firefighters on duty have more fire damage.", lurk: "the size of the fire: bigger fires bring more firefighters and cause more damage" },
-  { claim: "Children with larger shoe sizes have higher spelling scores.", lurk: "age: older children have bigger feet and spell better" },
-  { claim: "Houses with more bathrooms have higher electricity bills.", lurk: "house size: bigger houses have more bathrooms and use more electricity" },
+  { claim: "Towns with more firefighters on duty have more fire damage.", lurk: "the size of the fire, since bigger fires bring more firefighters and cause more damage" },
+  { claim: "Children with larger shoe sizes have higher spelling scores.", lurk: "age, since older children have bigger feet and spell better" },
+  { claim: "Houses with more bathrooms have higher electricity bills.", lurk: "house size, since bigger houses have more bathrooms and use more electricity" },
 ];
