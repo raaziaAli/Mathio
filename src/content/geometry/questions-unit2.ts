@@ -179,7 +179,8 @@ const l5 = lessonTemplates("geo.l5", "geo-translations-reflections", [
     type: "mc",
     generate: (r) => {
       const tri = smallTriangle(r);
-      const kind = r.pick(["translation", "x", "y", "rot"] as const);
+      // Rotations come in the next lesson, so a 180° turn is only ever a distractor here.
+      const kind = r.pick(["translation", "x", "y"] as const);
       const a = r.int(-7, -1);
       const b = r.int(-7, 1);
       const map = (p: XY): XY =>

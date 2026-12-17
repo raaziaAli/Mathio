@@ -396,7 +396,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
         prompt: `Point ${m("D")} is in the interior of ${m("\\angle ABC")}. ${m(`m\\angle ABD = ${angleExpr(s.a, s.b)}`)}, ${m(`m\\angle DBC = ${angleExpr(s.c, s.d)}`)} and ${m(`m\\angle ABC = ${total}^\\circ`)}. Find ${m("m\\angle ABD")}.`,
         answer: s.v1,
         display: `${m(`x = ${x}`)}, so ${m(`m\\angle ABD = ${s.v1}^\\circ`)}`,
-        figure: raysFigure([15, 15 + (s.v2 * 150) / total, 165], ["B", "C", "D", "A"], [plainAngle(s.c, s.d), plainAngle(s.a, s.b)]),
+        figure: raysFigure([15, 15 + Math.min(0.72, Math.max(0.28, s.v2 / total)) * 150, 165], ["B", "C", "D", "A"], [plainAngle(s.c, s.d), plainAngle(s.a, s.b)]),
       });
     },
   },
@@ -495,7 +495,7 @@ const l2 = lessonTemplates("geo.l2", "geo-angle-pairs", [
         prompt: `${m("\\angle PQR")} is a right angle, and ${m("S")} is in its interior. ${m(`m\\angle PQS = ${angleExpr(s.a, s.b)}`)} and ${m(`m\\angle SQR = ${angleExpr(s.c, s.d)}`)}. Find ${m("x")}.`,
         answer: x,
         display: solved("The two angles make up the right angle", `(${lin(s.a, s.b)}) + (${lin(s.c, s.d)}) = 90`, x),
-        figure: raysFigure([25, 25 + s.v2 * 1.2, 25 + 108], ["Q", "R", "S", "P"], [plainAngle(s.c, s.d), plainAngle(s.a, s.b)]),
+        figure: raysFigure([20, 20 + Math.min(0.62, Math.max(0.38, s.v2 / 90)) * 90, 110], ["Q", "R", "S", "P"], [plainAngle(s.c, s.d), plainAngle(s.a, s.b)]),
       });
     },
   },
@@ -564,7 +564,7 @@ const REL_TEXT: Record<Rel, string> = {
 };
 /** In the transversal figure, angles 2, 3, 6, 7 equal theta and angles 1, 4, 5, 8 equal 180 - theta. */
 const sizeOf = (n: number, theta: number) => ([2, 3, 6, 7].includes(n) ? theta : 180 - theta);
-const thetaFor = (r: Rng) => r.pick([r.int(40, 75), r.int(105, 140)]);
+const thetaFor = (r: Rng) => r.pick([r.int(50, 72), r.int(108, 130)]);
 const ordered = (p: [number, number], r: Rng): [number, number] => (r.next() < 0.5 ? p : [p[1], p[0]]);
 
 const l3 = lessonTemplates("geo.l3", "geo-parallel-lines", [
@@ -958,11 +958,12 @@ const l4 = lessonTemplates("geo.l4", "geo-triangle-angles", [
         ratio = [r.int(1, 5), r.int(1, 6), r.int(2, 7)];
       } while (180 % (ratio[0] + ratio[1] + ratio[2]) !== 0 || new Set(ratio).size < 2);
       const k = 180 / (ratio[0] + ratio[1] + ratio[2]);
+      const term = (v: number) => (v === 1 ? "x" : `${v}x`);
       return numQ({
-        solution: [`Write the angles as ${ratio.map((v) => m(`${v}x`)).join(", ")}.`, `They add to 180°: ${m(`${ratio[0] + ratio[1] + ratio[2]}x = 180`)}, so ${m(`x = ${k}`)}.`, `The angles are ${ratio.map((v) => m(`${v * k}^\\circ`)).join(", ")}; the largest is ${m(`${Math.max(...ratio) * k}^\\circ`)}.`],
+        solution: [`Write the angles as ${ratio.map((v) => m(term(v))).join(", ")}.`, `They add to 180°: ${m(`${ratio[0] + ratio[1] + ratio[2]}x = 180`)}, so ${m(`x = ${k}`)}.`, `The angles are ${ratio.map((v) => m(`${v * k}^\\circ`)).join(", ")}; the largest is ${m(`${Math.max(...ratio) * k}^\\circ`)}.`],
         prompt: `The angles of a triangle are in the ratio ${m(ratio.join(" : "))}. Find the measure of the largest angle.`,
         answer: Math.max(...ratio) * k,
-        display: `${m(`${ratio.join("x + ")}x = 180`)} gives ${m(`x = ${k}`)}; largest angle ${m(`${Math.max(...ratio) * k}^\\circ`)}`,
+        display: `${m(`${ratio.map(term).join(" + ")} = 180`)} gives ${m(`x = ${k}`)}; largest angle ${m(`${Math.max(...ratio) * k}^\\circ`)}`,
       });
     },
   },

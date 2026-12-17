@@ -171,7 +171,7 @@ export const lessons: Lesson[] = [
       "The converses are true too: if corresponding (or alternate interior) angles are congruent, then the lines are parallel.",
     ],
     exitCheck: [
-      "In the figure from the launch, \\(m\\angle 2 = 112\\)°. Find \\(m\\angle 7\\) and \\(m\\angle 6\\).",
+      "Another street crosses two parallel curbs, with the angles numbered the same way as in the launch figure. This time \\(m\\angle 1 = 108\\)°. Find \\(m\\angle 7\\) and \\(m\\angle 8\\).",
       "Name a pair of alternate exterior angles.",
       "Same-side interior angles measure \\((3x + 4)\\)° and \\((5x - 8)\\)°. Find \\(x\\).",
     ],
@@ -194,7 +194,7 @@ export const lessons: Lesson[] = [
         "180°: \\(\\angle 3 = \\angle 7\\) (corresponding) and \\(\\angle 5 + \\angle 7 = 180\\) (linear pair).",
         "Alternate interior: \\(2x + 15 = 4x - 25\\), \\(x = 20\\) (both 55°).",
         "No: same-side interior angles add to 185°, not 180°.",
-        "Exit 1: \\(m\\angle 7 = 112\\)°, \\(m\\angle 6 = 112\\)°",
+        "Exit 1: \\(m\\angle 7 = 72\\)° (it forms a linear pair with \\(\\angle 5\\), which corresponds to \\(\\angle 1\\)), \\(m\\angle 8 = 108\\)° (alternate exterior with \\(\\angle 1\\))",
         "Exit 2: \\(\\angle 1\\) and \\(\\angle 8\\) (or \\(\\angle 2\\) and \\(\\angle 7\\))",
         "Exit 3: \\(8x - 4 = 180\\), \\(x = 23\\)",
       ],

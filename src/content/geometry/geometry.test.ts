@@ -2,6 +2,7 @@ import katex from "katex";
 import { evaluate } from "mathjs";
 import { describe, expect, it } from "vitest";
 import { courses, questionTemplates } from "@/content";
+import { Layout } from "@/lib/figures/svg";
 import { Rng } from "@/lib/questions/rng";
 import { splitMath } from "@/lib/richtext";
 import { geometry, geometryQuestions } from ".";
@@ -39,6 +40,23 @@ describe("geometry course", () => {
     for (const t of geometryQuestions) expect(t.id.startsWith("geo."), t.id).toBe(true);
     const ids = questionTemplates.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("diagram labels find a clear spot (no crossing lines, overlaps or clipping)", () => {
+    const crowded: string[] = [];
+    let total = 0;
+    for (const t of geometryQuestions) {
+      for (let s = 1; s <= 40; s++) {
+        Layout.misses.length = 0;
+        const q = t.generate(new Rng(s * 7919));
+        if (!q.figure) continue;
+        total++;
+        if (Layout.misses.length) crowded.push(`${t.id}#${s}: ${Layout.misses.join(", ")}`);
+      }
+    }
+    // Only coordinate grids where two triangles overlap may be a little crowded.
+    expect(crowded.filter((c) => !c.startsWith("geo.l5.")), crowded.join("\n")).toEqual([]);
+    expect(crowded.length / total).toBeLessThan(0.02);
   });
 
   it("lesson figures are well-formed SVG", () => {
