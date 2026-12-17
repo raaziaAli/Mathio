@@ -216,7 +216,8 @@ const l1 = lessonTemplates("aps.l1", "aps-categorical-data", [
     type: "mc",
     generate: (r) => {
       const kind = r.pick(["categorical", "quantitative"] as const);
-      const v = r.pick(variables.filter((x) => x.kind === kind));
+      // Continuous quantitative variables only: a bar graph of a small discrete count would also be acceptable.
+      const v = r.pick(variables.filter((x) => x.kind === kind && !x.name.startsWith("number of")));
       const catGraphs = ["Bar graph", "Pie chart"];
       const quantGraphs = ["Histogram", "Dotplot", "Boxplot", "Stemplot"];
       return mcQ(r, {
@@ -423,11 +424,21 @@ const l2 = lessonTemplates("aps.l2", "aps-describing-distributions", [
     difficulty: 1,
     type: "mc",
     generate: (r) => {
-      const { c, data } = quantData(r, r.int(10, 13));
-      const s = [...data].sort((a, b) => a - b);
-      const spread = Math.max(...s) - Math.min(...s) + 4;
-      const high = r.next() < 0.5 || s[0] - spread * 2 < c.min;
-      const odd = high ? s[s.length - 1] + spread * 2 : s[0] - spread * 2;
+      // Plant one far-away value, and keep only data sets where it is the single value outside the 1.5 IQR fences.
+      let c = quant[0];
+      let data: number[] = [];
+      let odd = 0;
+      for (let i = 0; i < 100; i++) {
+        ({ c, data } = quantData(r, r.int(10, 13)));
+        const s = [...data].sort((a, b) => a - b);
+        const spread = Math.max(...s) - Math.min(...s) + 4;
+        const high = r.next() < 0.5 || s[0] - spread * 2 < c.min;
+        odd = high ? s[s.length - 1] + spread * 2 : s[0] - spread * 2;
+        const { q1, q3 } = quartiles([...data, odd]);
+        const lo = q1 - 1.5 * (q3 - q1);
+        const hi = q3 + 1.5 * (q3 - q1);
+        if (data.every((x) => x >= lo && x <= hi)) break;
+      }
       const all = r.shuffle([...data, odd]);
       const others = r.shuffle([...new Set(data)]).slice(0, 3);
       return mcQ(r, {
@@ -479,14 +490,27 @@ const l2 = lessonTemplates("aps.l2", "aps-describing-distributions", [
     type: "written",
     generate: (r) => {
       const n = r.int(15, 19);
-      const shift = r.int(0, 12);
-      const data = [...sample(r, n - 1, 52 + shift, 7, 10, 95)];
-      const outlier = Math.min(99, Math.max(...data) + r.int(15, 25));
+      let data: number[] = [];
+      let outlier = 0;
+      let fence = 0;
+      for (let i = 0; i < 100; i++) {
+        data = sample(r, n - 1, 50 + r.int(0, 10), 7, 10, 95);
+        outlier = Math.min(99, Math.max(...data) + r.int(15, 25));
+        const { q1, q3 } = quartiles([...data, outlier]);
+        fence = q3 + 1.5 * (q3 - q1);
+        const lowFence = q1 - 1.5 * (q3 - q1);
+        // The planted value must be the only outlier.
+        if (outlier > fence && data.every((x) => x >= lowFence && x <= fence)) break;
+      }
+      const rest = [...data];
       data.push(outlier);
       const s = [...data].sort((a, b) => a - b);
+      // Describe the shape of the other values from mean versus median, relative to their spread.
+      const lean = (mean(rest) - median(rest)) / sd(rest);
+      const shape = lean > 0.2 ? "skewed right" : lean < -0.2 ? "skewed left" : "roughly symmetric";
       return writtenQ({
         prompt: `The stemplot shows the number of minutes ${n} students spent exercising on Saturday. ${stemplot(data, `${Math.floor(s[0] / 10)} | ${s[0] % 10} means ${s[0]} minutes`)} Describe the distribution.`,
-        model: `Shape: apart from one value, the exercise times are roughly symmetric and mound-shaped. Outliers: ${outlier} minutes appears to be a high outlier, well above the rest. Center: the median is ${median(data)} minutes. Variability: times range from ${s[0]} to ${s[n - 1]} minutes (range ${s[n - 1] - s[0]}), or ${s[0]} to ${s[n - 2]} without the outlier.`,
+        model: `Shape: apart from one value, the exercise times are ${shape} and single-peaked (answers may differ slightly in describing shape from a small sample). Outliers: ${outlier} minutes is a high outlier; it is above the upper fence of ${m(`Q_3 + 1.5 \\cdot IQR = ${fixed(fence, 1)}`)} minutes. Center: the median is ${median(data)} minutes. Variability: times range from ${s[0]} to ${s[n - 1]} minutes (range ${s[n - 1] - s[0]}), or ${s[0]} to ${s[n - 2]} without the outlier.`,
         rubric: "2 points: correct shape, the outlier, a reasonable center and a measure of variability, all in context (exercise minutes). 1 point: three of the four, or all four without context. 0 points: fewer than three.",
         points: 2,
       });

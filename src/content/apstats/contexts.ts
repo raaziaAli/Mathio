@@ -16,7 +16,6 @@ export const variables: Array<{ name: string; kind: "categorical" | "quantitativ
   { name: "area code", kind: "categorical" },
   { name: "eye color", kind: "categorical" },
   { name: "number of text messages sent yesterday", kind: "quantitative" },
-  { name: "grade level (9, 10, 11 or 12)", kind: "categorical" },
   { name: "student ID number", kind: "categorical" },
   { name: "distance from home to school, in miles", kind: "quantitative" },
   { name: "whether the student has a part-time job", kind: "categorical" },
@@ -137,12 +136,14 @@ export interface Bivariate {
   dp: number;
   zeroMeaning: string;
   zeroMakesSense: boolean;
+  /** Largest possible y-value, when the response has a cap (y is never below 0). */
+  yMax?: number;
 }
 
 export const bivariate: Bivariate[] = [
   { who: "days", x: "high temperature", xUnit: "degree", y: "number of iced drinks sold", yUnit: "drinks", xRange: [60, 95], a: -50, b: 1.2, noise: 4, dp: 0, zeroMeaning: "a high temperature of 0 degrees", zeroMakesSense: false },
   { who: "used cars", x: "age", xUnit: "year", y: "price", yUnit: "thousand dollars", xRange: [1, 12], a: 30, b: -1.8, noise: 1.5, dp: 1, zeroMeaning: "a brand-new car (age 0)", zeroMakesSense: true },
-  { who: "basketball players", x: "practice time per week", xUnit: "hour", y: "number of free throws made (out of 50)", yUnit: "free throws", xRange: [1, 10], a: 18, b: 2.5, noise: 3, dp: 0, zeroMeaning: "a player who practices 0 hours per week", zeroMakesSense: true },
+  { who: "basketball players", x: "practice time per week", xUnit: "hour", y: "number of free throws made (out of 50)", yUnit: "free throws", xRange: [1, 10], a: 18, b: 2.5, noise: 3, dp: 0, zeroMeaning: "a player who practices 0 hours per week", zeroMakesSense: true, yMax: 50 },
   { who: "apartments", x: "distance from downtown", xUnit: "mile", y: "monthly rent", yUnit: "dollars", xRange: [1, 20], a: 2000, b: -40, noise: 80, dp: 0, zeroMeaning: "an apartment downtown (0 miles away)", zeroMakesSense: true },
   { who: "students", x: "screen time before bed", xUnit: "minute", y: "time to fall asleep", yUnit: "minutes", xRange: [10, 120], a: 8, b: 0.15, noise: 3, dp: 0, zeroMeaning: "a student with no screen time before bed", zeroMakesSense: true },
   { who: "adults", x: "height", xUnit: "inch", y: "arm span", yUnit: "inches", xRange: [60, 76], a: 2, b: 0.97, noise: 1.5, dp: 0, zeroMeaning: "a height of 0 inches", zeroMakesSense: false },

@@ -44,7 +44,7 @@ function biData(r: Rng, n: number, ctx?: Bivariate, noiseScale = 1) {
     const step = Math.max(1, Math.floor((hi - lo) / (n * 2)));
     while (xs.size < n) xs.add(lo + step * r.int(0, Math.floor((hi - lo) / step)));
     const x = [...xs].sort((a, b) => a - b);
-    const y = x.map((v) => round(c.a + c.b * v + c.noise * noiseScale * z(r), c.dp));
+    const y = x.map((v) => clampY(c, c.a + c.b * v + c.noise * noiseScale * z(r)));
     if (Math.abs(correlation(x, y)) >= 0.8 || attempt > 30) return { c, x, y };
   }
 }
@@ -54,6 +54,17 @@ function dataTable(c: Bivariate, x: number[], y: number[]): string {
 }
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** Keep a generated response realistic: never negative, never above the context's cap. */
+function clampY(c: Bivariate, v: number): number {
+  return round(Math.min(c.yMax ?? Infinity, Math.max(0, v)), c.dp);
+}
+
+/** Least-squares residuals: remove the mean and any linear trend in x, as a real fit would. */
+function lsResiduals(xs: number[], raw: number[]): number[] {
+  const { a, b } = lsrl(xs, raw);
+  return raw.map((v, i) => v - (a + b * xs[i]));
+}
 
 /** A regression line near the context's true line, with tidy coefficients. */
 function lineFor(r: Rng, c: Bivariate) {
@@ -522,8 +533,8 @@ const l7 = lessonTemplates("aps.l7", "aps-least-squares-regression", [
       const { a, b } = lineFor(r, c);
       const x = r.int(c.xRange[0], c.xRange[1]);
       const yhat = a + b * x;
-      let y = round(yhat + c.noise * z(r), c.dp);
-      if (Math.abs(y - yhat) < 1e-9) y = round(y + c.noise, c.dp);
+      let y = clampY(c, yhat + c.noise * z(r));
+      if (Math.abs(y - yhat) < 1e-9) y = clampY(c, y + c.noise);
       const res = round(y - yhat, 4);
       return numQ({
         prompt: `${lineIntro(c, a, b)} One of the ${c.who} has ${c.x} ${x} and actual ${c.y} ${fixed(y, c.dp)}. Find the residual.`,
@@ -719,7 +730,7 @@ const l7 = lessonTemplates("aps.l7", "aps-least-squares-regression", [
       const { a, b } = lineFor(r, c);
       const x = r.int(c.xRange[0], c.xRange[1]);
       const yhat = round(a + b * x, 4);
-      const y = round(yhat + c.noise * (r.int(8, 20) / 10) * r.sign(), c.dp);
+      const y = clampY(c, yhat + c.noise * (r.int(8, 20) / 10) * r.sign());
       const res = round(y - yhat, 4);
       return writtenQ({
         prompt: `${lineIntro(c, a, b)} One of the ${c.who} has ${c.x} ${x} and actual ${c.y} ${fixed(y, c.dp)}. Calculate the residual and interpret it in context.`,
@@ -808,8 +819,7 @@ const l8 = lessonTemplates("aps.l8", "aps-residuals-fit", [
       const curved = r.next() < 0.5;
       const k = r.int(2, 5) / 10;
       const raw = xs.map((x) => (curved ? k * (x - 9) ** 2 : 0) + z(r) * (curved ? 0.3 : 2));
-      const avg = mean(raw);
-      const res = raw.map((v) => fixed(v - avg, 1));
+      const res = lsResiduals(xs, raw).map((v) => fixed(v, 1));
       const table = `\\[\\begin{array}{l|${"c".repeat(n)}} x & ${xs.join(" & ")} \\\\ \\hline \\text{Residual} & ${res.join(" & ")} \\end{array}\\]`;
       const yes = "Yes, because the residuals show no pattern; they are scattered randomly around 0";
       const no = "No, because the residuals show a curved pattern";
@@ -829,7 +839,9 @@ const l8 = lessonTemplates("aps.l8", "aps-residuals-fit", [
       const { a, b } = lineFor(r, c);
       const x = r.int(c.xRange[0], c.xRange[1]);
       const yhat = round(a + b * x, 4);
-      const e = round(c.noise * z(r), c.dp === 2 ? 2 : 1) || round(c.noise / 2, 1);
+      const e0 = round(c.noise * z(r), c.dp === 2 ? 2 : 1) || round(c.noise / 2, 1);
+      // Flip the residual if it would make the actual value impossible (negative or over a cap).
+      const e = yhat + e0 < 0 || yhat + e0 > (c.yMax ?? Infinity) ? -e0 : e0;
       const y = round(yhat + e, 4);
       return numQ({
         prompt: `${lineIntro(c, a, b)} One of the ${c.who} has ${c.x} ${x} and a residual of ${m(e)}. What is its actual ${c.y}?`,
@@ -845,13 +857,14 @@ const l8 = lessonTemplates("aps.l8", "aps-residuals-fit", [
     type: "mc",
     generate: (r) => {
       // Increasing contexts only, so a point far to the right still has a realistic (positive) y-value.
-      const { c, x, y } = biData(r, 7, r.pick(bivariate.filter((v) => v.b > 0)));
+      const { c, x, y } = biData(r, 7, r.pick(bivariate.filter((v) => v.b > 0 && v.yMax === undefined)));
       const { a, b } = lsrl(x, y);
       const [lo, hi] = c.xRange;
       const kind = r.pick(["leverage", "outlier", "both"] as const);
       const px = kind === "outlier" ? Math.round(mean(x)) : Math.round(hi + 0.75 * (hi - lo));
       const onLine = a + b * px;
-      const off = 6 * c.noise * (r.next() < 0.5 ? 1 : -1);
+      // Off the line by 6 noise units, downward only when that keeps the value positive.
+      const off = 6 * c.noise * (r.next() < 0.5 && onLine - 6 * c.noise > 0 ? -1 : 1);
       const py = round(kind === "leverage" ? onLine : onLine + off, c.dp);
       const choices = {
         leverage: "A high-leverage point, but not an outlier",
@@ -889,9 +902,12 @@ const l8 = lessonTemplates("aps.l8", "aps-residuals-fit", [
       const { a, b } = lineFor(r, c);
       const n = 6;
       const { x } = biData(r, n, c);
-      const y = x.map((v) => round(a + b * v + c.noise * 0.5 * z(r), c.dp));
+      const y = x.map((v) => clampY(c, a + b * v + c.noise * 0.5 * z(r)));
       const big = r.int(0, n - 1);
-      y[big] = round(y[big] + 4 * c.noise * r.sign(), c.dp);
+      // Push one point well off the line, in whichever direction keeps it realistic.
+      const up = y[big] + 4 * c.noise;
+      const down = y[big] - 4 * c.noise;
+      y[big] = clampY(c, r.next() < 0.5 && down >= 0 ? down : up <= (c.yMax ?? Infinity) ? up : down);
       const abs = x.map((v, i) => Math.abs(y[i] - (a + b * v)));
       const top = abs.indexOf(Math.max(...abs));
       const label = (i: number) => `The point with ${c.x} ${x[i]}`;
