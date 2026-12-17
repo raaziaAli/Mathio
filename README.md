@@ -33,6 +33,27 @@ npm run lint
 With no `DATABASE_URL`, the app uses an embedded Postgres (PGlite) stored in `.data/pglite`. Migrations in
 `./drizzle` run automatically on start.
 
+## Running locally with Supabase
+
+You don't need a database for local development (see above), but if you'd rather use a local Supabase:
+
+1. Start Supabase (Docker must be running): `supabase start`
+2. Run `supabase status` and copy the **DB URL**. By default it is
+   `postgresql://postgres:postgres@127.0.0.1:54322/postgres`.
+3. Create `.env.local` in the project folder:
+
+   ```bash
+   DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+   SESSION_SECRET=any-random-text-at-least-32-characters-long
+   ```
+
+4. `npm install`, then `npm run dev` and open http://localhost:3000.
+
+MathIO creates its tables on first start. You can see them in Supabase Studio (http://127.0.0.1:54323) under Table Editor.
+
+To let students join from their phones on the same Wi-Fi, run `npm run dev -- -H 0.0.0.0`, set
+`APP_URL=http://<your computer's IP>:3000` in `.env.local` so the QR code points to your computer, and restart.
+
 ## Deploying
 
 1. Create a Postgres database (Supabase and Neon both have free tiers).
